@@ -8,7 +8,7 @@ const settings={bpm:93,metronome:true,volume:60,sounds:ctx.normalizeSoundSetting
 let generated=0,rejected=0;
 function verify(ex){
   const n=ex.subdivision*4,flat=ex.strokes.flat(),base=[];let hand=ex.startingHand;
-  for(const id of ex.blocks){const p=patterns.find(p=>p.id===id);for(let i=0;i<p.hands.length;i++)base.push({hand:hand==='R'?p.hands[i]:p.hands[i]==='R'?'L':'R',accent:p.accents.includes(i)});hand=base.at(-1).hand==='R'?'L':'R';}
+  for(const id of ex.blocks){const p=patterns.find(p=>p.id===(id==="quiet"?"stroke":id));for(let i=0;i<p.hands.length;i++)base.push({hand:hand==='R'?p.hands[i]:p.hands[i]==='R'?'L':'R',accent:id!=="quiet"&&p.accents.includes(i)});hand=base.at(-1).hand==='R'?'L':'R';}
   assert.equal(hand,ex.startingHand);assert.equal(base.length,ex.bars*n);
   flat.forEach((e,i)=>{assert.equal(e.hand,base[(i+ex.phase)%base.length].hand);assert.equal(e.accented,base[(i+ex.phase)%base.length].accent);assert.equal(e.ticks,120/ex.subdivision);assert.equal(e.time,i%n*120/ex.subdivision);
     if(e.hand==='R'&&e.instrument==='snare')assert.ok(e.accented?ex.rules.rightAccentSnare:ex.rules.rightGhostSnare);
@@ -30,7 +30,7 @@ function verify(ex){
 for(let mask=1;mask<2**patterns.length;mask++)for(const subdivision of [3,4,6,8])for(let flags=0;flags<8;flags++)for(const bars of [1,2,4]){
   const selected=patterns.filter((_,i)=>mask&(1<<i)).map(p=>p.id),rules={rightGhostSnare:!!(flags&1),rightAccentSnare:!!(flags&2),leftHat:!!(flags&4)};
   let ex;try{ex=ctx.makeBeatExercise(bars,subdivision,selected,rules,rng);}catch(e){assert.match(e.message,/не собрать бит/);rejected++;continue;}
-  assert.ok(ex.blocks.every(id=>selected.includes(id)));verify(ex);generated++;
+  assert.ok(ex.blocks.every(id=>selected.includes(id==="quiet"?"stroke":id)));verify(ex);generated++;
 }
 // Singles must open up off-grid accents with the default hand rules.
 const defaults={rightGhostSnare:false,rightAccentSnare:false,leftHat:false};
@@ -43,15 +43,33 @@ assert.ok(rhythms.size>10);
 assert.ok([...rhythms].some(row=>[...row].some((h,i)=>i%2&&h!=='.')));
 const singles=ctx.makeBeatExercise(64,8,['stroke'],defaults,rng);
 assert.equal(singles.blocks.length,2048);
-assert.ok(singles.strokes.flat().every((e,i)=>e.accented&&e.hand===(i%2?'R':'L')));
+assert.ok(singles.strokes.flat().every((e,i)=>e.hand===(i%2?'R':'L')));
 assert.deepEqual(plain(ctx.parseExerciseFile(ctx.serializeExerciseFile(singles,settings)).exercise),plain(singles));
+assert.equal((ctx.scoreSVG(singles,1).match(/>…?О…?<\/text>/g)||[]).length,64);
+let pair=false;
+for(const strokeLimit of [0,1,2])for(const pulse of [3,4,6,8])for(let trial=0;trial<20;trial++){
+  const beat=ctx.makeBeatExercise(4,pulse,patterns.map(p=>p.id),{...defaults,strokeLimit,rightAccentSnare:true},rng);
+  const hits=beat.strokes.flat();
+  hits.forEach((e,i)=>{
+    if(!strokeLimit&&e.pattern==='stroke')assert.ok(!e.accented);
+    if(e.accented&&hits[(i+1)%hits.length].accented){
+      assert.equal(strokeLimit,2);pair=true;assert.ok(!hits[(i+2)%hits.length].accented);
+    }
+  });
+  if(!trial)verify(beat);
+}
+assert.ok(pair);
+assert.throws(()=>ctx.makeBeatExercise(1,4,['stroke'],{...defaults,strokeLimit:0},rng),/не собрать/);
+const old={bars:1,subdivision:4,startingHand:'L',phase:0,blocks:Array(16).fill('stroke'),rules:defaults,instruments:Array.from({length:16},(_,i)=>i%2?'hat':'snare')};
+assert.ok(ctx.buildBeatExercise(old).strokes.flat().every(e=>e.accented));
+assert.throws(()=>ctx.buildBeatExercise({...old,rules:{...defaults,strokeLimit:2}}),/предел/);
 // Independently enumerate small cycles and every possible rotation; compare solver feasibility.
 function brute(n,subdivision,selected,rightSnare){
   let found=false;
   function walk(events,hand,start){
     if(found)return;
-    if(events.length===n){if(hand!==start)return;for(let phase=0;phase<n;phase++){let good=true;for(const pos of [subdivision,subdivision*3]){const e=events[(phase+pos)%n];if(!e.accent||(e.hand==='R'&&!rightSnare))good=false;}if(good){found=true;break;}}return;}
-    for(const p of selected)if(events.length+p.hands.length<=n){const part=[...p.hands].map((h,i)=>({hand:hand==='R'?h:h==='R'?'L':'R',accent:p.accents.includes(i)}));walk([...events,...part],part.at(-1).hand==='R'?'L':'R',start);}
+    if(events.length===n){if(hand!==start)return;for(let phase=0;phase<n;phase++){let good=true;for(const pos of [subdivision,subdivision*3]){const e=events[(phase+pos)%n];if(!e.accent||(e.hand==='R'&&!rightSnare)||events[(phase+pos+1)%n].fixed)good=false;}if(good){found=true;break;}}return;}
+    for(const p of selected)if(events.length+p.hands.length<=n){const part=[...p.hands].map((h,i)=>({hand:hand==='R'?h:h==='R'?'L':'R',accent:p.accents.includes(i),fixed:p.id!=="stroke"&&p.accents.includes(i)}));walk([...events,...part],part.at(-1).hand==='R'?'L':'R',start);}
   }
   for(const hand of ['R','L'])walk([],hand,hand);return found;
 }
