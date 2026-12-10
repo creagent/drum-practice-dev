@@ -1,0 +1,58 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const root=path.join(__dirname,'..'),ctx=vm.createContext({TextEncoder});
+for(const file of ['melodies.js','beats.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
+const patterns=JSON.parse(vm.runInContext('JSON.stringify(MELODY_PATTERNS)',ctx)),plain=x=>JSON.parse(JSON.stringify(x));
+let seed=9182;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+const settings={bpm:93,metronome:true,volume:60,sounds:ctx.normalizeSoundSettings()};
+let generated=0,rejected=0;
+function verify(ex){
+  const n=ex.subdivision*4,flat=ex.strokes.flat(),base=[];let hand=ex.startingHand;
+  for(const id of ex.blocks){const p=patterns.find(p=>p.id===id);for(let i=0;i<p.hands.length;i++)base.push({hand:hand==='R'?p.hands[i]:p.hands[i]==='R'?'L':'R',accent:p.accents.includes(i)});hand=base.at(-1).hand==='R'?'L':'R';}
+  assert.equal(hand,ex.startingHand);assert.equal(base.length,ex.bars*n);
+  flat.forEach((e,i)=>{assert.equal(e.hand,base[(i+ex.phase)%base.length].hand);assert.equal(e.accented,base[(i+ex.phase)%base.length].accent);assert.equal(e.ticks,120/ex.subdivision);assert.equal(e.time,i%n*120/ex.subdivision);
+    if(e.hand==='R'&&e.instrument==='snare')assert.ok(e.accented?ex.rules.rightAccentSnare:ex.rules.rightGhostSnare);
+    if(e.hand==='L'&&e.instrument==='hat')assert.ok(ex.rules.leftHat);
+    if(i%n===ex.subdivision||i%n===3*ex.subdivision){assert.equal(e.accented,true);assert.equal(e.instrument,'snare');}
+  });
+  ex.measures.forEach((bar,b)=>{assert.equal(bar.reduce((sum,e)=>sum+e.ticks,0),480);assert.deepEqual(Array.from(bar.filter(e=>!e.rest),e=>e.time),Array.from(ex.strokes[b].filter(e=>e.accented),e=>e.time),'Upper melody preserves every accent and never invents attacks');});
+  for(const bpm of [40,93,240]){
+    const plan=ctx.makePlaybackPlan(ex,bpm,true),q=60/bpm;
+    assert.equal(plan.loop,true);assert.equal(plan.duration,ex.bars*4*q);assert.equal(plan.positions.length,flat.length);
+    flat.forEach((e,i)=>{const at=i*q/ex.subdivision,events=plan.sounds.filter(s=>Math.abs(s.at-at)<1e-8&&!['click','accent'].includes(s.kind)).map(s=>s.kind);
+      assert.deepEqual(Array.from(events),e.instrument==='snare'?[e.accented?'drum':'softDrum']:e.accented?['hat','kick']:['softHat']);
+      assert.equal(plan.positions[i].stroke,i%n);assert.ok(Math.abs(plan.positions[i].at-at)<1e-8);
+    });
+    for(let b=0;b<ex.bars;b++)for(const beat of [1,3])assert.ok(plan.sounds.some(s=>s.kind==='drum'&&Math.abs(s.at-(b*4+beat)*q)<1e-8));
+  }
+  const text=ctx.serializeExerciseFile(ex,settings),restored=ctx.parseExerciseFile(text);assert.equal(JSON.parse(text).version,3);assert.deepEqual(plain(restored.exercise),plain(ex));
+}
+for(let mask=1;mask<16;mask++)for(const subdivision of [3,4,6,8])for(let flags=0;flags<8;flags++)for(const bars of [1,2,4]){
+  const selected=patterns.filter((_,i)=>mask&(1<<i)).map(p=>p.id),rules={rightGhostSnare:!!(flags&1),rightAccentSnare:!!(flags&2),leftHat:!!(flags&4)};
+  let ex;try{ex=ctx.makeBeatExercise(bars,subdivision,selected,rules,rng);}catch(e){assert.match(e.message,/не собрать бит/);rejected++;continue;}
+  assert.ok(ex.blocks.every(id=>selected.includes(id)));verify(ex);generated++;
+}
+// Independently enumerate small cycles and every possible rotation; compare solver feasibility.
+function brute(n,subdivision,selected,rightSnare){
+  let found=false;
+  function walk(events,hand,start){
+    if(found)return;
+    if(events.length===n){if(hand!==start)return;for(let phase=0;phase<n;phase++){let good=true;for(const pos of [subdivision,subdivision*3]){const e=events[(phase+pos)%n];if(!e.accent||(e.hand==='R'&&!rightSnare))good=false;}if(good){found=true;break;}}return;}
+    for(const p of selected)if(events.length+p.hands.length<=n){const part=[...p.hands].map((h,i)=>({hand:hand==='R'?h:h==='R'?'L':'R',accent:p.accents.includes(i)}));walk([...events,...part],part.at(-1).hand==='R'?'L':'R',start);}
+  }
+  for(const hand of ['R','L'])walk([],hand,hand);return found;
+}
+for(let mask=1;mask<16;mask++)for(const sub of [3,4])for(const right of [false,true]){
+  const selected=patterns.filter((_,i)=>mask&(1<<i)),expected=brute(sub*4,sub,selected,right);let actual=true;
+  try{ctx.makeBeatExercise(1,sub,selected.map(p=>p.id),{rightGhostSnare:false,rightAccentSnare:right,leftHat:false},rng);}catch{actual=false;}
+  assert.equal(actual,expected,`Feasibility mask ${mask}, pulse ${sub}, right snare ${right}`);
+}
+for(const sub of [3,4,6,8]){
+  const ex=ctx.makeBeatExercise(64,sub,patterns.map(p=>p.id),{rightGhostSnare:true,rightAccentSnare:true,leftHat:true},rng);verify(ex);
+  const pages=ctx.scorePDFPages(ex),svg=ctx.scoreSVG(ex,1);assert.ok(!/NaN|undefined/.test(pages.join('')+svg));
+  assert.equal((svg.match(/data-stroke=/g)||[]).length,64*sub*4);assert.equal((pages.join('').match(/data-hand=/g)||[]).length,64*sub*4);
+  assert.equal((svg.match(/class="repeat-start"/g)||[]).length,1);assert.equal((svg.match(/class="repeat-end"/g)||[]).length,1);
+}
+const ex=ctx.makeBeatExercise(2,4,['single'],{rightGhostSnare:false,rightAccentSnare:false,leftHat:false},rng),saved=JSON.parse(ctx.serializeExerciseFile(ex,settings));
+for(const change of [x=>{x.exercise.instruments[4]='hat';},x=>{x.exercise.phase=9;},x=>{delete x.exercise.rules.leftHat;},x=>{x.exercise.blocks[0]='unknown';},x=>{x.exercise.subdivision=5;},x=>{x.exercise.bars=65;},x=>{x.exercise.instruments.pop();}]){const bad=structuredClone(saved);change(bad);assert.throws(()=>ctx.parseExerciseFile(JSON.stringify(bad)));}
+console.log(`PASS: ${generated} valid beats, ${rejected} incompatible settings, independent feasibility search, exact 2/4 snare, hand permissions, every pulse, accents, loops, exports and file round-trips.`);

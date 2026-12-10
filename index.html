@@ -37,6 +37,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 
 @media print{@page{size:A4;margin:12mm}:root{--text:#242821;--muted:#697064;--surface:#fff;--foot:#fff;--line:#dedfd5;--green:#354d3f;--badge:#f1e5bf;--badge-text:#6e572b}body{background:white;color:#242821}.app{padding:0;max-width:none}.app-layout{display:block}.sidebar,.menu-dialog,.exercise-files,.melody-voice,.rudiment-tools,header,.controls,.player,.actions,.status,.help,footer,.pagination{display:none}.sheet{border:0;border-radius:0}.sheet-header{padding:0 0 15px}.score{padding:10px 0}.score-line{break-inside:avoid;overflow:visible;margin:5px 0 14px}.score-line svg{width:100%;min-width:0!important}.playback-bar{opacity:0!important}.active-event{color:#242821}.rudiment-image-wrap{overflow:visible}.rudiment-image-wrap.is-zoomed img{width:100%}}
 .rudiment-variants{margin-bottom:20px}.rudiment-variants legend{font-size:13px;font-weight:650;margin-bottom:10px}.rudiment-options{display:flex;flex-wrap:wrap;gap:8px}.rudiment-options label{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;margin:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer}.rudiment-options label:has(input:checked){background:var(--panel);border-color:var(--green);color:var(--green)}.rudiment-options input{margin:0;width:17px;height:17px;accent-color:var(--green)}.rudiment-chart-heading{padding:20px 22px;border-bottom:1px solid var(--line)}.rudiment-chart-heading h3{font:400 24px/1.25 Georgia,serif;margin:0 0 8px}.rudiment-chart-heading p{font-size:13px;line-height:1.6;color:var(--muted);margin:0;max-width:68ch}@media(max-width:700px){.rudiment-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.rudiment-options label{justify-content:center;padding:10px 8px;font-size:12px}.rudiment-options label:first-child{grid-column:1/-1}.rudiment-chart-heading{padding:18px}.rudiment-chart-heading h3{font-size:22px}}@media print{.rudiment-variants{display:none}}
+@media(max-width:700px){#panel-beats .field:has(select){grid-template-columns:1fr}#beat-pulse{width:100%}}.beat-permissions .choice{margin:8px 0}.beat-generate{grid-column:1/-1!important}.score-line.beat-score svg{min-width:var(--beat-width)}
 </style>
 </head>
 <body>
@@ -54,6 +55,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 <a href="#paradiddles/triple" data-section="paradiddles/triple">Тройной парадидл</a>
 <a href="#paradiddles/paradiddle-diddle" data-section="paradiddles/paradiddle-diddle">Парадидл-дидл</a>
 <a href="#paradiddles/melodies" id="nav-melodies" data-section="paradiddles/melodies">Обыгрывание мелодий</a>
+<a href="#paradiddles/beats" id="nav-beats" data-section="paradiddles/beats">Биты</a>
 </div></details>
 <div class="nav-group"><a href="#sounds" id="nav-sounds" data-section="sounds"><span class="nav-symbol" aria-hidden="true">♪</span>Звуки</a></div>
 </nav>
@@ -101,6 +103,20 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 <div class="generate-area"><button class="primary" type="submit">Сгенерировать мелодию ↗</button><small>Без пауз. Каждая фигура целиком помещается в такт.</small></div><p class="error" id="melody-error" role="alert" hidden></p>
 </form>
 </section>
+<section id="panel-beats" aria-labelledby="beats-title" hidden>
+<div class="section-heading"><div class="eyebrow">Парадидлы · установка</div><h2 id="beats-title">Биты</h2><p>Мелодия парадидлов на хэте, малом и бочке. В каждом такте 4/4 на 2-й и 4-й долях обязательно звучит акцент малого.</p></div>
+<form id="beat-generator" class="controls melody-controls">
+<div class="field"><label for="beat-bars">Количество тактов</label><input id="beat-bars" type="number" min="1" max="64" value="4" required inputmode="numeric"><small>От 1 до 64 · размер 4/4</small></div>
+<fieldset class="palette"><legend>Парадидлы для бита</legend><div id="beat-patterns" class="melody-patterns"></div></fieldset>
+<div class="field"><label for="beat-pulse">Пульсация</label><select id="beat-pulse"><option value="3">Триоли · 3 в доле</option><option value="4" selected>16-е · 4 в доле</option><option value="6">Секстоли · 6 в доле</option><option value="8">32-е · 8 в доле</option></select></div>
+<fieldset class="palette beat-permissions"><legend>Что ещё разрешено рукам</legend>
+<label class="choice"><input id="beat-right-ghost" type="checkbox">Правая: гост-ноты на малом</label>
+<label class="choice"><input id="beat-right-accent" type="checkbox">Правая: акценты на малом</label>
+<label class="choice"><input id="beat-left-hat" type="checkbox">Левая: удары в хэт</label>
+<small>Обычно R играет хэт, L — малый. Галочки расширяют выбор при генерации. Любой акцент в хэт звучит вместе с бочкой.</small></fieldset>
+<div class="generate-area beat-generate"><button class="primary" type="submit">Сгенерировать бит ↗</button><small>Парадидлы могут продолжаться через границу такта. Начало и руки подбираются автоматически.</small></div>
+<p class="error" id="beat-error" role="alert" hidden></p>
+</form></section>
 <section id="panel-sounds" aria-labelledby="sounds-title" hidden>
 <div class="section-heading"><div class="eyebrow">Твоя палитра</div><h2 id="sounds-title">Звуки</h2><p>Выбери тембры и сравни их на коротком ритме. Эти звуки используются в этюдах, акцентах и обыгрывании мелодий.</p></div>
 <div class="sound-demo sound-panel">
@@ -139,6 +155,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 <div class="sheet"><div class="sheet-header"><div><div class="eyebrow" id="score-eyebrow">Практика чтения</div><h2 class="sheet-title" id="score-title">Ритмический этюд</h2><div class="meta" id="meta"></div></div><span class="badge" id="meter">4/4</span></div><div class="score"><div id="score-lines"></div></div><div class="pagination" id="pagination" hidden><button id="previous-page" type="button">← Назад</button><span id="page-label"></span><button id="next-page" type="button">Далее →</button></div><div class="sheet-footer" id="score-footer"><span>Один такт = четыре четверти</span><span>Паузы с точкой объединяются автоматически</span><span>Скобки с 3, 5 и 6 — группы на одну долю</span></div></div>
 <div class="actions"><button id="save-pdf" type="button">Скачать PDF</button><button id="save" type="button">Скачать ноты · SVG</button></div>
 <p class="status" id="status" role="status"></p>
+<details class="help" id="beat-help" hidden><summary>Как устроен бит</summary><p>Все удары рук идут непрерывно в выбранной пульсации: 3, 4, 6 или 8 на четверть. У парадидла, парадидла-дидла и тройного парадидла акцент на первом ударе; у двойного — на первом и третьем. Генератор выбирает только те сочетания, в которых акценты приходятся на 2-ю и 4-ю доли каждого такта, и обязательно направляет их в малый.</p><p>Без дополнительных галочек правая играет хэт, левая — малый. Галочки разрешают правой гост-ноты и/или акценты на малом, а левой — хэт; для каждого разрешённого удара инструмент выбирается при генерации. Гост-ноты малого и неакцентированный хэт звучат тише. Каждый акцент в хэт сопровождается бочкой.</p><p>Аппликатура продолжается между парадидлами, тактами и на репризе: после RR — L, после LL — R. Чтобы попасть в доли 2 и 4, начало упражнения иногда приходится на середину парадидла. Многоточие у скобки показывает продолжение фигуры. П — парадидл, П-д — парадидл-дидл, 2П — двойной, 3П — тройной.</p><p>Сверху записана только мелодия акцентов, снизу — все удары рук. Цифры между строками отмечают доли, буквы М/Х/Б — инструменты. Паузы сверху не прерывают нижнюю пульсацию. Тембры выбираются в разделе «Звуки». PDF, SVG и файл .ritmika сохраняют всё упражнение; в .ritmika также сохраняется распределение ударов по инструментам.</p></details>
 <details class="help" id="melody-help" hidden><summary>Как обыгрывать мелодию</summary><p>Четверть → парадидл RLRR; четверть с точкой → парадидл-дидл RLRRLL; половинная → тройной парадидл RLRLRLRR; восьмая + четверть → двойной парадидл RLRLRR. С левой руки аппликатуры зеркальные.</p><p>У первых трёх фигур акцент на первом ударе. У двойного парадидла — на первом и третьем: они образуют восьмую и четверть в мелодии. Все удары в нижней строке — ровные шестнадцатые. П, П-д, 3П и 2П под скобками обозначают эти четыре фигуры.</p><p>Тихие удары продолжаются между акцентами. После двух правых следующий парадидл начинается с левой, после двух левых — с правой. Генератор подбирает фигуры так, чтобы получились целые такты и аппликатура продолжалась на репризе. Только из фигур по шесть ударов не собрать 4/4: оставь включённой четверть или половинную.</p><p>Озвучивание можно менять без новой генерации. Упражнение, аппликатура и выбранный режим сохраняются в .ritmika; PDF и SVG содержат обе нотные строки.</p></details>
 <details class="help" id="etude-help"><summary>Как устроен этюд</summary>
 <p>Размер всегда 4/4. Для исходного ритма можно выбрать восьмые, триоли, шестнадцатые, квинтоли и секстоли. Ноты и паузы включаются отдельно. Общий ползунок задаёт вероятность паузы в каждой позиции, в том числе внутри групп. При 0% пауз нет. По умолчанию включены ноты и паузы только восьмых и шестнадцатых.</p>
@@ -158,6 +175,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 <dialog class="menu-dialog" id="menu-dialog" aria-labelledby="menu-title"><div class="menu-heading"><h2 id="menu-title">Разделы</h2><button id="menu-close" type="button" aria-label="Закрыть меню">×</button></div><div id="mobile-navigation"></div></dialog>
 <script src="./acoustic.js"></script>
 <script src="./melodies.js"></script>
+<script src="./beats.js"></script>
 <script>
 'use strict';
 // 120 ticks per quarter represent dotted notes and 3-, 5-, 6-tuplets exactly.
@@ -232,7 +250,7 @@ function addEtudeAccents(etude,chance=0,random=Math.random) {
     ...event,accented:!event.rest && chance>0 && random()<chance
   })))};
 }
-function usesAccentDynamics(etude) { return etude.mode==='melodies'||etude.mode==='accents'||etude.accentChance>0; }
+function usesAccentDynamics(etude) { return etude.mode==='beats'||etude.mode==='melodies'||etude.mode==='accents'||etude.accentChance>0; }
 function makeAccentEtude(bars,beats,notes,maxAccents,random=Math.random) {
   if(!Number.isInteger(bars)||bars<1||bars>256)throw new RangeError('Количество тактов должно быть от 1 до 256.');
   if(!Number.isInteger(beats)||beats<1||beats>64)throw new RangeError('Долей в такте должно быть от 1 до 64.');
@@ -267,7 +285,7 @@ function accentMeasure(notes,barPositions) {
 function accentText(etude) {
   return etude.accentPositions.map(bar=>'['+bar.map(positions=>positions.join(etude.subdivision>9?',':'')).join('-')+']');
 }
-function exerciseTitle(etude) { return etude.mode==='melodies'?'Обыгрывание мелодий':etude.mode==='accents'?'Акценты':'Ритмический этюд'; }
+function exerciseTitle(etude) { return etude.mode==='beats'?'Биты':etude.mode==='melodies'?'Обыгрывание мелодий':etude.mode==='accents'?'Акценты':'Ритмический этюд'; }
 function exerciseMeter(etude) { return `${etude.beats||4}/4`; }
 function eventBeams(event) { return event.beams??DURATIONS.find(d=>d.id===event.type).beams; }
 function stemTop(event) { return Math.min(36,70-eventBeams(event)*7); }
@@ -383,6 +401,7 @@ function repeatBarline(x,opening) {
   return `<g class="repeat-${opening?'start':'end'}"><path d="M${x} 35V85" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M${x+direction*5} 35V85" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="${x+direction*11}" cy="53" r="2.1"/><circle cx="${x+direction*11}" cy="67" r="2.1"/></g>`;
 }
 function layoutScore(etude,availableWidth,forcedColumns,firstBar=0,lastBar=etude.bars) {
+  if(etude.mode==='beats')return beatLayout(etude,availableWidth,forcedColumns,firstBar,lastBar);
   if(etude.mode==='melodies')return melodyLayout(etude,availableWidth,forcedColumns,firstBar,lastBar);
   const widest=Math.max(...etude.measures.slice(firstBar,lastBar).map((measure,index)=>measureMinWidth(measure)+(firstBar+index===0?16:0)+(firstBar+index===etude.bars-1?16:0)));
   const columns=forcedColumns || (etude.bars>=4 && widest*4<=availableWidth ? 4 : 2);
@@ -454,6 +473,7 @@ function makePDF(images) {
 }
 function makePlaybackPlan(etude,bpm,metronome=false) {
   if(!Number.isInteger(bpm)||bpm<40||bpm>240)throw new RangeError('Темп должен быть целым числом от 40 до 240.');
+  if(etude.mode==='beats')return beatPlaybackPlan(etude,bpm,metronome);
   if(etude.mode==='melodies')return melodyPlaybackPlan(etude,bpm,metronome);
   const secondsPerTick=60/bpm/QUARTER_TICKS,beats=etude.beats||4;
   const sounds=[],positions=[];
@@ -663,11 +683,11 @@ function filePlayback(value) {
   return {bpm:value.bpm,metronome:value.metronome,volume:value.volume,sounds:normalizeSoundSettings(sounds)};
 }
 function serializeExerciseFile(exercise,playback) {
-  const kind=exercise.mode==='melodies'?'melodies':exercise.mode==='accents'?'accents':'etudes';
-  const data=kind==='melodies'?{bars:exercise.bars,blocks:exercise.blocks,startingHand:exercise.startingHand,voice:exercise.voice}:kind==='accents'
+  const kind=exercise.mode==='beats'?'beats':exercise.mode==='melodies'?'melodies':exercise.mode==='accents'?'accents':'etudes';
+  const data=kind==='beats'?{bars:exercise.bars,subdivision:exercise.subdivision,blocks:exercise.blocks,startingHand:exercise.startingHand,phase:exercise.phase,rules:exercise.rules,instruments:exercise.instruments}:kind==='melodies'?{bars:exercise.bars,blocks:exercise.blocks,startingHand:exercise.startingHand,voice:exercise.voice}:kind==='accents'
     ? {bars:exercise.bars,beats:exercise.beats,subdivision:exercise.subdivision,maxAccents:exercise.maxAccents,accentPositions:exercise.accentPositions}
     : {bars:exercise.bars,accentChance:exercise.accentChance||0,measures:exercise.measures.map(bar=>bar.map(e=>[e.type,e.rest,Boolean(e.dotted),Boolean(e.accented)]))};
-  const text=JSON.stringify({format:'ritmika-exercise',version:kind==='melodies'?2:1,kind,exercise:data,playback:filePlayback(playback)});
+  const text=JSON.stringify({format:'ritmika-exercise',version:kind==='beats'?3:kind==='melodies'?2:1,kind,exercise:data,playback:filePlayback(playback)});
   if(text.length>EXERCISE_FILE_LIMIT)throw new Error('Упражнение слишком большое для сохранения.');
   return text;
 }
@@ -676,13 +696,14 @@ function parseExerciseFile(text) {
   let data;
   try{data=JSON.parse(text.replace(/^\uFEFF/,''));}catch{throw new Error('Не удалось прочитать файл. Выбери упражнение, сохранённое в Ритмике.');}
   if(!data||data.format!=='ritmika-exercise')throw new Error('Это не файл упражнения Ритмики. PDF и SVG нельзя открыть для воспроизведения.');
-  if(!(data.version===1&&['etudes','accents'].includes(data.kind))&&!(data.version===2&&data.kind==='melodies'))throw new Error('Эта версия файла пока не поддерживается. Обнови приложение и попробуй снова.');
+  if(!(data.version===1&&['etudes','accents'].includes(data.kind))&&!(data.version===2&&data.kind==='melodies')&&!(data.version===3&&data.kind==='beats'))throw new Error('Эта версия файла пока не поддерживается. Обнови приложение и попробуй снова.');
   const playback=filePlayback(data.playback),raw=data.exercise,kind=data.kind;
   const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
   const invalid=()=>{throw new Error('Файл повреждён: проверь исходное упражнение или сохрани его заново.');};
-  if(!raw||!['etudes','accents','melodies'].includes(kind)||!integer(raw.bars,1,kind==='accents'?256:64))invalid();
+  if(!raw||!['etudes','accents','melodies','beats'].includes(kind)||!integer(raw.bars,1,kind==='accents'?256:64))invalid();
   let exercise;
-  if(kind==='melodies'){
+  if(kind==='beats'){exercise=buildBeatExercise(raw);
+  }else if(kind==='melodies'){
     if(!Array.isArray(raw.blocks)||raw.blocks.length!==raw.bars||!['R','L'].includes(raw.startingHand)||!Object.hasOwn(MELODY_VOICES,raw.voice))invalid();
     exercise=buildMelodyExercise(raw.blocks,raw.startingHand,raw.voice);
   }else if(kind==='accents'){
@@ -727,8 +748,8 @@ function parseExerciseFile(text) {
 // Browser interface. Rhythm, notation, audio scheduling and exports also run without a DOM.
 if(typeof document!=='undefined') {
   const $=id=>document.getElementById(id);
-  const form=$('generator'),accentForm=$('accent-generator'),melodyForm=$('melody-generator'),lines=$('score-lines');
-  const states={etudes:{etude:null,page:0},accents:{etude:null,page:0},melodies:{etude:null,page:0}};
+  const form=$('generator'),accentForm=$('accent-generator'),melodyForm=$('melody-generator'),beatForm=$('beat-generator'),lines=$('score-lines');
+  const states={etudes:{etude:null,page:0},accents:{etude:null,page:0},melodies:{etude:null,page:0},beats:{etude:null,page:0}};
   let mode='etudes',section='',etude=null,layout=null,printing=false,importVersion=0;
   let audio=null,player=null,acousticLibrary=null,startVersion=0,playbackTarget='exercise',activeStroke=null,activeHand=null,activeGlyph=null,activeMeasure=null,lastPosition=null;
   let soundSettings;
@@ -763,7 +784,7 @@ if(typeof document!=='undefined') {
     activeGlyph=null;activeMeasure=null;lastPosition=null;$('position').textContent='';
   }
   function barsPerPage() {
-    return mode==='accents'?Math.max(1,Math.min(16,Math.floor(1024/(etude.beats*etude.subdivision)))):etude.bars;
+    return mode==='beats'?16:mode==='accents'?Math.max(1,Math.min(16,Math.floor(1024/(etude.beats*etude.subdivision)))):etude.bars;
   }
   function paintPosition(position) {
     if(!position)return;
@@ -844,11 +865,11 @@ if(typeof document!=='undefined') {
     layout=layoutScore(etude,Math.max(200,width),columns,first,last);
     lines.replaceChildren();
     layout.rows.forEach(row=>{
-      const description=(row.start===0?'Начало репризы. ':'')+etude.measures.slice(row.start,row.end).map((m,i)=>`Такт ${row.start+i+1}: ${m.map(e=>mode==='accents'?`доля ${e.beat+1}, позиция ${e.position}, ${e.accented?'нота с акцентом':'нота без акцента'}`:`${DURATIONS.find(d=>d.id===e.type).name}${e.rest?' пауза':' нота'}${e.dotted?' с точкой':''}${e.accented?', акцент':''}`).join(', ')}`).join('. ')+(row.end===etude.bars?'. Конец репризы. Повтор с начала.':'');
-      const wrapper=document.createElement('div');wrapper.className='score-line'+(dense?' dense':'');wrapper.tabIndex=0;
+      const description=(row.start===0?'Начало репризы. ':'')+etude.measures.slice(row.start,row.end).map((m,i)=>`Такт ${row.start+i+1}: ${m.map(e=>mode==='accents'?`доля ${e.beat+1}, позиция ${e.position}, ${e.accented?'нота с акцентом':'нота без акцента'}`:`${e.beams===3?'тридцать вторая':DURATIONS.find(d=>d.id===e.type).name}${e.rest?' пауза':' нота'}${e.dotted?' с точкой':''}${e.accented?', акцент':''}`).join(', ')}`).join('. ')+(row.end===etude.bars?'. Конец репризы. Повтор с начала.':'');
+      const wrapper=document.createElement('div');wrapper.className='score-line'+(mode==='beats'?' beat-score':'')+(dense?' dense':'');if(mode==='beats')wrapper.style.setProperty('--beat-width',row.width+'px');wrapper.tabIndex=0;
       if(dense)wrapper.style.setProperty('--dense-width',Math.ceil(row.width*0.85)+'px');
       wrapper.setAttribute('aria-label',row.end-row.start===1?`Такт ${row.start+1}`:`Такты ${row.start+1}–${row.end}`);
-      const sticking=mode==='melodies'?' Шестнадцатые: '+etude.strokes.slice(row.start,row.end).map((bar,i)=>`такт ${row.start+i+1}, ${bar.map(e=>(e.hand==='R'?'правая':'левая')+(e.accented?' с акцентом':'')).join(', ')}`).join('. '):'';
+      const sticking=['melodies','beats'].includes(mode)?' Пульсация и руки: '+etude.strokes.slice(row.start,row.end).map((bar,i)=>`такт ${row.start+i+1}, ${bar.map(e=>(e.hand==='R'?'правая':'левая')+(e.accented?' с акцентом':'')+(mode==='beats'?(e.instrument==='snare'?', малый':e.accented?', хэт и бочка':', хэт'):'')).join(', ')}`).join('. '):'';
       wrapper.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${row.width} ${row.height}" fill="currentColor" role="img" aria-labelledby="row-${row.start}"><title id="row-${row.start}">${description}${sticking}</title>${row.content}</svg>`;
       lines.append(wrapper);
     });
@@ -861,13 +882,14 @@ if(typeof document!=='undefined') {
   for(const [id,direction] of [['previous-page',-1],['next-page',1]])$(id).addEventListener('click',()=>{stopPlayback();states[mode].page+=direction;renderScore();});
   function showExercise() {
     etude=states[mode].etude;if(!etude)return;
-    $('file-status').hidden=true;
+    $('file-status').hidden=true;$('beat-help').hidden=mode!=='beats';
     $('melody-voice-control').hidden=mode!=='melodies';$('melody-help').hidden=mode!=='melodies';
     if(mode==='melodies'){$('melody-voice').value=etude.voice;$('melody-voice-help').textContent=MELODY_VOICES[etude.voice].help;}
     $('score-title').textContent=exerciseTitle(etude);$('meter').textContent=exerciseMeter(etude);
     $('score-eyebrow').textContent=mode==='accents'?'Практика акцентов':'Практика чтения';
     $('score-footer').innerHTML=mode==='accents'?`<span>&gt; — акцент</span><span>Остальные ноты — тише</span><span>${etude.maxAccents===1?'Один акцент в доле':`Акцентов в доле: 1–${etude.maxAccents}`}</span>`:'<span>Один такт = четыре четверти</span><span>Паузы с точкой объединяются автоматически</span><span>Скобки с 3, 5 и 6 — группы на одну долю</span>';
     if(mode==='melodies'){$('score-eyebrow').textContent='Мелодия акцентов';$('score-footer').innerHTML='<span>Сверху — мелодия акцентов</span><span>Снизу — шестнадцатые и руки</span><span>R — правая · L — левая</span>';}
+    if(mode==='beats'){$('score-eyebrow').textContent='Малый на 2 и 4';$('score-footer').innerHTML='<span>Сверху — мелодия акцентов</span><span>Снизу — все удары и руки</span><span>М — малый · Х — хэт · Б — бочка</span><span>R — правая · L — левая</span>'+(etude.subdivision>4?'<span>Плотный такт прокручивается по горизонтали</span>':''); }
     $('score-footer').innerHTML+='<span>Реприза — повтор с начала</span>';
     if(mode==='etudes'&&etude.accentChance>0)$('score-footer').innerHTML+='<span>&gt; — акцент, играй громче</span>';
     $('etude-help').hidden=mode!=='etudes';$('accent-help').hidden=mode!=='accents';$('accent-sequence').hidden=mode!=='accents';
@@ -877,7 +899,7 @@ if(typeof document!=='undefined') {
     }
     renderScore();playbackControls(false);
     let hits=0,rests=0,accents=0;for(const measure of etude.measures)for(const event of measure){event.rest?rests++:hits++;if(event.accented)accents++;}
-    $('status').textContent=mode==='melodies'?`Мелодия готова. Тактов: ${etude.bars}, шестнадцатых: ${etude.bars*16}, акцентов: ${hits}.`:mode==='accents'?`Акценты готовы. Нот: ${hits}, акцентов: ${accents}.`:`Этюд готов. Нот: ${hits}, пауз: ${rests}${etude.accentChance>0?`, акцентов: ${accents}`:''}.`;
+    $('status').textContent=mode==='beats'?`Бит готов. ${BEAT_PULSES[etude.subdivision]} · Тактов: ${etude.bars} · малый на 2 и 4.`:mode==='melodies'?`Мелодия готова. Тактов: ${etude.bars}, шестнадцатых: ${etude.bars*16}, акцентов: ${hits}.`:mode==='accents'?`Акценты готовы. Нот: ${hits}, акцентов: ${accents}.`:`Этюд готов. Нот: ${hits}, пауз: ${rests}${etude.accentChance>0?`, акцентов: ${accents}`:''}.`;
     $('player-status').textContent=usesAccentDynamics(etude)?'Слушать: акценты громче, остальные ноты тише.':'Упражнение готово к прослушиванию.';
   }
   function scrollToExercise(event) {
@@ -903,6 +925,14 @@ if(typeof document!=='undefined') {
     try{states.accents={etude:makeAccentEtude(Number($('accent-bars').value),Number($('accent-beats').value),Number($('accent-notes').value),Number($('accent-max').value)),page:0};}catch(error){$('accent-error').textContent=error.message;$('accent-error').hidden=false;return;}
     $('accent-error').hidden=true;stopPlayback();showExercise();scrollToExercise(event);
   });
+  $('beat-patterns').innerHTML=MELODY_PATTERNS.map(p=>`<div class="melody-pattern"><label class="choice"><input type="checkbox" name="beat-pattern" value="${p.id}" checked>${p.name}</label><small>${p.hands} · акцент${p.accents.length>1?'ы':''}: ${p.accents.map(i=>i+1).join(', ')}</small></div>`).join('');
+  beatForm.addEventListener('submit',event=>{
+    event.preventDefault();importVersion++;if(!beatForm.reportValidity())return;
+    try{states.beats={etude:makeBeatExercise(Number($('beat-bars').value),Number($('beat-pulse').value),Array.from(beatForm.querySelectorAll('[name="beat-pattern"]:checked'),e=>e.value),{rightGhostSnare:$('beat-right-ghost').checked,rightAccentSnare:$('beat-right-accent').checked,leftHat:$('beat-left-hat').checked}),page:0};}
+    catch(error){$('beat-error').textContent=error.message;$('beat-error').hidden=false;return;}
+    $('beat-error').hidden=true;stopPlayback();showExercise();scrollToExercise(event);
+  });
+  beatForm.addEventListener('change',()=>{$('beat-error').hidden=true;});
   $('melody-patterns').innerHTML=MELODY_PATTERNS.map(p=>`<div class="melody-pattern"><label class="choice"><input type="checkbox" name="melody-pattern" value="${p.id}" checked>${p.label}</label><svg viewBox="0 0 130 90" aria-hidden="true" fill="currentColor">${drawMeasure(p.notes.map(([type,dotted,length],i)=>({type,dotted,ticks:length*30,time:i*60,rest:false,tuplet:null})),130)}</svg><small>${p.name} · ${p.hands}</small></div>`).join('');
   $('melody-voice').innerHTML=Object.entries(MELODY_VOICES).map(([id,v])=>`<option value="${id}">${v.label}</option>`).join('');
   $('melody-voice').addEventListener('change',()=>{stopPlayback();if(states.melodies.etude)states.melodies.etude.voice=$('melody-voice').value;$('melody-voice-help').textContent=MELODY_VOICES[$('melody-voice').value].help;});
@@ -1003,7 +1033,7 @@ if(typeof document!=='undefined') {
   });
   function sectionFromHash() {
     const route=location.hash.slice(1);
-    if(route==='paradiddles/melodies')return route;
+    if(['paradiddles/melodies','paradiddles/beats'].includes(route))return route;
     if(['accents','etudes','sounds'].includes(route))return route;
     if(route==='paradiddles')return 'paradiddles/single';
     const [group,type,...extra]=route.split('/');
@@ -1011,8 +1041,8 @@ if(typeof document!=='undefined') {
   }
   function activateSection(next,scroll=false) {
     importVersion++;stopPlayback();section=next;
-    const isMelody=next==='paradiddles/melodies',isRudiment=next.startsWith('paradiddles/')&&!isMelody,isSounds=next==='sounds';
-    $('panel-melodies').hidden=!isMelody;if(isMelody)$('paradiddles-nav').open=true;
+    const isBeat=next==='paradiddles/beats',isMelody=next==='paradiddles/melodies',isRudiment=next.startsWith('paradiddles/')&&!isMelody&&!isBeat,isSounds=next==='sounds';
+    $('panel-beats').hidden=!isBeat;$('panel-melodies').hidden=!isMelody;if(isMelody||isBeat)$('paradiddles-nav').open=true;
     $('panel-etudes').hidden=next!=='etudes';$('panel-accents').hidden=next!=='accents';
     $('exercise-files').hidden=isRudiment||isSounds;
     $('exercise').hidden=isRudiment||isSounds;$('panel-paradiddles').hidden=!isRudiment;$('panel-sounds').hidden=!isSounds;
@@ -1023,8 +1053,8 @@ if(typeof document!=='undefined') {
       showRudiment(next.split('/')[1]);
     }else if(isSounds){document.title='Звуки · Ритмика — разработка';
     }else{
-      mode=isMelody?'melodies':next;document.title=(mode==='melodies'?'Обыгрывание мелодий':mode==='etudes'?'Этюды':'Акценты')+' · Ритмика — разработка';
-      if(!states[mode].etude)(mode==='melodies'?melodyForm:mode==='etudes'?form:accentForm).requestSubmit();else showExercise();
+      mode=isBeat?'beats':isMelody?'melodies':next;document.title=(mode==='beats'?'Биты':mode==='melodies'?'Обыгрывание мелодий':mode==='etudes'?'Этюды':'Акценты')+' · Ритмика — разработка';
+      if(!states[mode].etude)(mode==='beats'?beatForm:mode==='melodies'?melodyForm:mode==='etudes'?form:accentForm).requestSubmit();else showExercise();
     }
     if(menu.open)menu.close();
     if(scroll)window.scrollTo({top:0,behavior:'instant'});
@@ -1055,7 +1085,7 @@ if(typeof document!=='undefined') {
       return {bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width,height:canvas.height};
     }finally{URL.revokeObjectURL(url);canvas.width=0;canvas.height=0;}
   }
-  const filename=(exercise,extension)=>`${exercise.mode==='melodies'?'paradiddle-melody':exercise.mode==='accents'?'drum-accents':'rhythm-etude'}-${exercise.beats||4}-4.${extension}`;
+  const filename=(exercise,extension)=>`${exercise.mode==='beats'?'paradiddle-beat':exercise.mode==='melodies'?'paradiddle-melody':exercise.mode==='accents'?'drum-accents':'rhythm-etude'}-${exercise.beats||4}-4.${extension}`;
   function fileStatus(message) { $('file-status').hidden=false;$('file-status').textContent=message; }
   $('save-exercise').addEventListener('click',()=>{
     if(!etude||!$('tempo').reportValidity())return;
@@ -1078,13 +1108,17 @@ if(typeof document!=='undefined') {
       states[imported.kind]={etude:imported.exercise,page:0};
       $('tempo').value=imported.playback.bpm;$('metronome').checked=imported.playback.metronome;$('volume').value=imported.playback.volume;
       soundSettings=imported.playback.sounds;showSoundSettings();saveSoundSettings();
-      if(imported.kind==='melodies'){$('melody-bars').value=imported.exercise.bars;$('melody-hand').value=imported.exercise.startingHand;$('melody-voice').value=imported.exercise.voice;
+      if(imported.kind==='beats'){
+        $('beat-bars').value=imported.exercise.bars;$('beat-pulse').value=imported.exercise.subdivision;
+        $('beat-right-ghost').checked=imported.exercise.rules.rightGhostSnare;$('beat-right-accent').checked=imported.exercise.rules.rightAccentSnare;$('beat-left-hat').checked=imported.exercise.rules.leftHat;
+        beatForm.querySelectorAll('[name="beat-pattern"]').forEach(input=>{input.checked=imported.exercise.blocks.includes(input.value);});
+      }else if(imported.kind==='melodies'){$('melody-bars').value=imported.exercise.bars;$('melody-hand').value=imported.exercise.startingHand;$('melody-voice').value=imported.exercise.voice;
       }else if(imported.kind==='accents'){
         $('accent-bars').value=imported.exercise.bars;$('accent-beats').value=imported.exercise.beats;
         $('accent-notes').value=imported.exercise.subdivision;syncAccentLimit();$('accent-max').value=imported.exercise.maxAccents;
       }else{$('bars').value=imported.exercise.bars;}
-      $('error').hidden=true;$('accent-error').hidden=true;$('melody-error').hidden=true;
-      const route=imported.kind==='melodies'?'paradiddles/melodies':imported.kind;
+      $('error').hidden=true;$('accent-error').hidden=true;$('melody-error').hidden=true;$('beat-error').hidden=true;
+      const route=imported.kind==='beats'?'paradiddles/beats':imported.kind==='melodies'?'paradiddles/melodies':imported.kind;
       if(location.hash!=='#'+route)history.pushState(null,'','#'+route);
       activateSection(route);
       fileStatus('Открыт файл «'+file.name+'». Сохранены все такты, темп и звуки.');

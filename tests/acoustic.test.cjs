@@ -3,6 +3,7 @@ const root=path.join(__dirname,'..'),folder=path.join(root,'assets/audio/salaman
 const core=vm.createContext({AbortController,setTimeout,clearTimeout});
 vm.runInContext(fs.readFileSync(path.join(root,'acoustic.js'),'utf8'),core);
 vm.runInContext(fs.readFileSync(path.join(root,'melodies.js'),'utf8'),core);
+vm.runInContext(fs.readFileSync(path.join(root,'beats.js'),'utf8'),core);
 vm.runInContext(fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1],core);
 const {AcousticLibrary,ACOUSTIC_BANKS,RhythmPlayer,KIT_SOUNDS}=vm.runInContext('({AcousticLibrary,ACOUSTIC_BANKS,RhythmPlayer,KIT_SOUNDS})',core);
 function decode(bytes){
@@ -74,6 +75,21 @@ for(const recorded of [false,true])for(const voice of ['snare','toms','cymbals',
   const starts=ctx.sources.map(s=>s.at);assert.ok(starts.some(t=>Math.abs(t-(.08+plan.duration))<1e-9));
   assert.ok(p.playing);p.stop();assert.ok(ctx.sources.every(s=>s.stoppedAt===0&&s.disconnected));
 }
+// New beat pulses use the same banks: check the fastest pulse with simultaneous kick.
+for(const recorded of [false,true])for(const subdivision of [3,4,6,8]){
+  const ctx=audio(),p=new RhythmPlayer(ctx,{},timers);p.setSounds(recorded?allAcoustic:undefined,recorded?banks:{});
+  let seed=8129;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+  const ex=core.makeBeatExercise(2,subdivision,['single','double','triple','diddle'],{rightGhostSnare:true,rightAccentSnare:true,leftHat:true},random),plan=core.makePlaybackPlan(ex,240,true);
+  const mix=new Float32Array(Math.ceil((plan.duration*4+4)*ctx.sampleRate)),counts={};
+  for(let lap=0;lap<4;lap++)for(const event of plan.sounds){
+    const variants=p.variants[event.kind]||[p.buffers[event.kind]],i=counts[event.kind]||0;counts[event.kind]=i+1;
+    const data=variants[i%variants.length].getChannelData(0),offset=Math.round((lap*plan.duration+event.at)*ctx.sampleRate);
+    for(let n=0;n<data.length;n++)mix[offset+n]+=data[n]*plan.gain;
+  }
+  assert.ok(mix.every(x=>Number.isFinite(x)&&Math.abs(x)<1),'Beat has headroom at 240 BPM, including repeated 32nds');
+  p.play(plan);for(let now=0;now<plan.duration*2;now+=.025){ctx.currentTime=now;p.schedule();}
+  assert.ok(p.playing);assert.ok(ctx.sources.every(s=>s.buffer));p.stop();assert.ok(ctx.sources.every(s=>s.disconnected));
+}
 (async()=>{
   const stored=new Map(),cache={match:async key=>stored.get(key)?.clone(),put:async(key,response)=>stored.set(key,response.clone()),delete:async key=>stored.delete(key)},cacheStorage={open:async()=>cache};
   let calls=0;
@@ -92,8 +108,8 @@ for(const recorded of [false,true])for(const voice of ['snare','toms','cymbals',
   const timeout=new AcousticLibrary(audio(),{cacheStorage:null,timeout:5,fetcher:(_,{signal})=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('aborted'))))});await assert.rejects(timeout.load(['kick']),/Не удалось/);
   // Exercise actual worker activation and navigation, preserving the independently loaded library.
   const handlers={},deleted=[],puts=[];let waited;
-  vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),{URL,self:{addEventListener:(type,fn)=>handlers[type]=fn,clients:{claim:async()=>{}},location:{origin:'https://example.org'},registration:{scope:'https://example.org/drum-practice-dev/'}},caches:{keys:async()=>['rhythm-dev-v3','rhythm-dev-v4','rhythm-dev-v5','rhythm-dev-v6','rhythm-dev-v7','rhythm-dev-samples-v1','rhythm-practice-v1'],delete:async key=>deleted.push(key),open:async()=>({put:async(...args)=>puts.push(args)})},fetch:async()=>new Response('updated page')});
-  handlers.activate({waitUntil:p=>waited=p});await waited;assert.deepEqual(deleted,['rhythm-dev-v3','rhythm-dev-v4','rhythm-dev-v5','rhythm-dev-v6']);
+  vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),{URL,self:{addEventListener:(type,fn)=>handlers[type]=fn,clients:{claim:async()=>{}},location:{origin:'https://example.org'},registration:{scope:'https://example.org/drum-practice-dev/'}},caches:{keys:async()=>['rhythm-dev-v3','rhythm-dev-v4','rhythm-dev-v5','rhythm-dev-v6','rhythm-dev-v7','rhythm-dev-v8','rhythm-dev-samples-v1','rhythm-practice-v1'],delete:async key=>deleted.push(key),open:async()=>({put:async(...args)=>puts.push(args)})},fetch:async()=>new Response('updated page')});
+  handlers.activate({waitUntil:p=>waited=p});await waited;assert.deepEqual(deleted,['rhythm-dev-v3','rhythm-dev-v4','rhythm-dev-v5','rhythm-dev-v6','rhythm-dev-v7']);
   handlers.fetch({request:{method:'GET',mode:'navigate',url:'https://example.org/drum-practice-dev/'},respondWith:p=>waited=p});assert.equal(await(await waited).text(),'updated page');assert.equal(puts[0].length,2);assert.equal(puts[0][0],'./index.html');
   console.log('PASS: 20 recorded WAVs, dynamics, alternating hits, hi-hat choke, headroom, tails, scheduling, cached offline playback, retries, timeouts and service-worker updates.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
