@@ -79,7 +79,7 @@ for(const recorded of [false,true])for(const voice of ['snare','toms','cymbals',
 for(const recorded of [false,true])for(const subdivision of [3,4,6,8]){
   const ctx=audio(),p=new RhythmPlayer(ctx,{},timers);p.setSounds(recorded?allAcoustic:undefined,recorded?banks:{});
   let seed=8129;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
-  const ex=core.makeBeatExercise(2,subdivision,['single','double','triple','diddle'],{rightGhostSnare:true,rightAccentSnare:true,leftHat:true},random),plan=core.makePlaybackPlan(ex,240,true);
+  const ex=core.makeBeatExercise(2,subdivision,['single','double','triple','diddle','stroke'],{rightGhostSnare:true,rightAccentSnare:true,leftHat:true},random),plan=core.makePlaybackPlan(ex,240,true);
   const mix=new Float32Array(Math.ceil((plan.duration*4+4)*ctx.sampleRate)),counts={};
   for(let lap=0;lap<4;lap++)for(const event of plan.sounds){
     const variants=p.variants[event.kind]||[p.buffers[event.kind]],i=counts[event.kind]||0;counts[event.kind]=i+1;
@@ -108,10 +108,10 @@ for(const recorded of [false,true])for(const subdivision of [3,4,6,8]){
   const timeout=new AcousticLibrary(audio(),{cacheStorage:null,timeout:5,fetcher:(_,{signal})=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('aborted'))))});await assert.rejects(timeout.load(['kick']),/Не удалось/);
   // Exercise actual worker activation and navigation, preserving the independently loaded library.
   const handlers={},deleted=[],puts=[];let waited,workerOffline=false;
-  vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),{URL,self:{addEventListener:(type,fn)=>handlers[type]=fn,clients:{claim:async()=>{}},location:{origin:'https://example.org'},registration:{scope:'https://example.org/drum-practice-dev/'}},caches:{keys:async()=>['rhythm-dev-v3','rhythm-dev-v4','rhythm-dev-v5','rhythm-dev-v6','rhythm-dev-v7','rhythm-dev-v8','rhythm-dev-v9','rhythm-dev-v10','rhythm-dev-v11','rhythm-dev-v12','rhythm-dev-samples-v1','rhythm-practice-v1'],delete:async key=>deleted.push(key),open:async()=>({put:async(...args)=>puts.push(args),match:async key=>key.destination==='script'?new Response('cached script'):undefined})},fetch:async request=>{if(workerOffline)throw Error('workerOffline');return new Response(request.destination==='script'?'fresh script':'updated page');}});
-  handlers.activate({waitUntil:p=>waited=p});await waited;assert.deepEqual(deleted,['rhythm-dev-v3','rhythm-dev-v4','rhythm-dev-v5','rhythm-dev-v6','rhythm-dev-v7','rhythm-dev-v8','rhythm-dev-v9','rhythm-dev-v10','rhythm-dev-v11']);
+  vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),{URL,self:{addEventListener:(type,fn)=>handlers[type]=fn,clients:{claim:async()=>{}},location:{origin:'https://example.org'},registration:{scope:'https://example.org/drum-practice-dev/'}},caches:{keys:async()=>['rhythm-dev-v3','rhythm-dev-v4','rhythm-dev-v5','rhythm-dev-v6','rhythm-dev-v7','rhythm-dev-v8','rhythm-dev-v9','rhythm-dev-v10','rhythm-dev-v11','rhythm-dev-v12','rhythm-dev-v13','rhythm-dev-samples-v1','rhythm-practice-v1'],delete:async key=>deleted.push(key),open:async()=>({put:async(...args)=>puts.push(args),match:async key=>key.destination==='script'?new Response('cached script'):undefined})},fetch:async request=>{if(workerOffline)throw Error('workerOffline');return new Response(request.destination==='script'?'fresh script':'updated page');}});
+  handlers.activate({waitUntil:p=>waited=p});await waited;assert.deepEqual(deleted,['rhythm-dev-v3','rhythm-dev-v4','rhythm-dev-v5','rhythm-dev-v6','rhythm-dev-v7','rhythm-dev-v8','rhythm-dev-v9','rhythm-dev-v10','rhythm-dev-v11','rhythm-dev-v12']);
   handlers.fetch({request:{method:'GET',mode:'navigate',url:'https://example.org/drum-practice-dev/'},respondWith:p=>waited=p});assert.equal(await(await waited).text(),'updated page');assert.equal(puts[0].length,2);assert.equal(puts[0][0],'./index.html');
-  const script={method:'GET',destination:'script',url:'https://example.org/drum-practice-dev/beats.js?v=12'};
+  const script={method:'GET',destination:'script',url:'https://example.org/drum-practice-dev/beats.js?v=13'};
   for(const expected of ['fresh script','cached script']){
     handlers.fetch({request:script,respondWith:p=>waited=p});
     assert.equal(await (await waited).text(),expected);
