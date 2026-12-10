@@ -1,11 +1,11 @@
 const CACHE_PREFIX = 'rhythm-dev-';
-const CACHE_NAME = CACHE_PREFIX + 'v9';
-const APP_FILES = ['./', './index.html', './acoustic.js', './melodies.js', './beats.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/paradiddles/single.png', './assets/paradiddles/double.png', './assets/paradiddles/triple.png', './assets/paradiddles/paradiddle-diddle.png', './assets/paradiddles/single-1-accents.png', './assets/paradiddles/single-2-accents.png', './assets/paradiddles/single-3-accents.png'];
+const CACHE_NAME = CACHE_PREFIX + 'v10';
+const APP_FILES = ['./', './index.html', './acoustic.js?v=10', './melodies.js?v=10', './beats.js?v=10', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/paradiddles/single.png', './assets/paradiddles/double.png', './assets/paradiddles/triple.png', './assets/paradiddles/paradiddle-diddle.png', './assets/paradiddles/single-1-accents.png', './assets/paradiddles/single-2-accents.png', './assets/paradiddles/single-3-accents.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_FILES))
+      .then((cache) => cache.addAll(APP_FILES.map(path => new Request(path, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -25,16 +25,19 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== self.location.origin ||
       !url.href.startsWith(self.registration.scope)) return;
 
-  if (event.request.mode === 'navigate') {
+  // Refresh scripts with the page so an old worker cannot pair fresh HTML with stale code.
+  const navigation = event.request.mode === 'navigate';
+  if (navigation || event.request.destination === 'script') {
+    const key = navigation ? './index.html' : event.request;
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(event.request, { cache: 'no-cache' });
         if (!response.ok) throw new Error('Page unavailable');
-        await cache.put('./index.html', response.clone());
+        await cache.put(key, response.clone()).catch(() => {});
         return response;
       } catch {
-        return cache.match('./index.html');
+        return (await cache.match(key)) || Response.error();
       }
     })());
   } else {
