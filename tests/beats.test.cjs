@@ -99,6 +99,18 @@ delete old.rules.kickEvery;
 assert.equal(ctx.buildBeatExercise(old).rules.kickEvery,0);
 assert.throws(()=>ctx.buildBeatExercise({...old,rules:{...old.rules,kickEvery:1}}));
 assert.throws(()=>ctx.buildBeatExercise({...old,rules:{...old.rules,kickEvery:3}}));
+// Leading alternating pairs extend the sticking, even across a bar or repeat.
+for(const lead of ['R','L']){
+  const mirror=h=>lead==='R'?h:h==='R'?'L':'R';
+  for(const [pairs,id,label] of [[1,'single','2П'],[1,'double','3П'],[2,'single','3П'],[0,'single','П']]){
+    const prefix=Array.from('RL'.repeat(pairs),hand=>({hand:mirror(hand),pattern:'stroke',offset:0}));
+    const body=Array.from(patterns.find(p=>p.id===id).hands,(hand,offset)=>({hand:mirror(hand),pattern:id,offset}));
+    for(const hits of [[...prefix,...body],[...body,...prefix]]){
+      const groups=ctx.beatBrackets([hits.slice(0,3),hits.slice(3)]);
+      assert.equal(new Set(groups).size,1);assert.equal(groups[0].label,label);
+    }
+  }
+}
 // Independently enumerate small cycles and every possible rotation; compare solver feasibility.
 function brute(n,subdivision,selected,rightSnare){
   let found=false;

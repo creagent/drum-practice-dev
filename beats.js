@@ -160,7 +160,35 @@ function beatPlaybackPlan(exercise,bpm,metronome){
   sounds.sort((a,b)=>a.at-b.at);
   return {sounds,positions,duration:exercise.bars*4*60/bpm,bars:exercise.bars,loop:true,gain:.65};
 }
+// Brackets describe sticking only. Keep the original blocks for accents and playback.
+function beatBrackets(strokes){
+  const hits=strokes.flat(),n=hits.length,groups=Array(n);
+  const at=i=>(i+n)%n;
+  const patterns=new Map(BEAT_PATTERNS.map(p=>[p.id,p]));
+  for(let i=0;i<n;i++){
+    const hit=hits[i];
+    if(hit.pattern==='stroke'||hit.offset)continue;
+    let start=i,pattern=patterns.get(hit.pattern);
+    // Each leading pair extends RLRR to RLRLRR and then RLRLRLRR (or mirrored).
+    while(pattern.id==='single'||pattern.id==='double'){
+      const a=hits[at(start-2)],b=hits[at(start-1)];
+      if(a.pattern!=='stroke'||b.pattern!=='stroke'||a.hand!==hit.hand||b.hand===hit.hand)break;
+      start=at(start-2);
+      pattern=patterns.get(pattern.id==='single'?'double':'triple');
+    }
+    const group={label:pattern.short,start,end:at(start+pattern.hands.length-1)};
+    for(let j=0;j<pattern.hands.length;j++)groups[at(start+j)]=group;
+  }
+  for(let i=0;i<n;){
+    if(groups[i]){i++;continue;}
+    const group={label:patterns.get('stroke').short,start:i};
+    while(i<n&&!groups[i])groups[i++]=group;
+    group.end=i-1;
+  }
+  return groups;
+}
 function beatLayout(exercise,availableWidth,forcedColumns,firstBar=0,lastBar=exercise.bars){
+  const brackets=beatBrackets(exercise.strokes);
   const count=exercise.subdivision*4,minimum=count*22+54;
   const columns=forcedColumns||(availableWidth>=minimum*4&&exercise.bars>=4?4:availableWidth>=minimum*2&&exercise.bars>=2?2:1);
   const width=Math.max((count*18+54)*columns,availableWidth),measureWidth=width/columns,rows=[];
@@ -174,12 +202,12 @@ function beatLayout(exercise,availableWidth,forcedColumns,firstBar=0,lastBar=exe
       const hands=bar.map((e,i)=>`<g data-hand="${i}"><text x="${xs[i]}" y="185" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="${e.accented?750:450}">${e.hand}</text><text x="${xs[i]}" y="203" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="${e.accented?750:450}" opacity="${e.accented?1:.65}">${e.instrument==='snare'?'S':'H'}</text>${e.instrument==='hat'&&e.accented?`<text x="${xs[i]}" y="218" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10">K</text>`:''}</g>`).join('');
       let groups='';
       for(let i=0;i<bar.length;){
-        const singles=bar[i].pattern==='stroke';
+        const group=brackets[b*count+i];
         let j=i+1;
-        while(j<bar.length&&(singles?bar[j].pattern==='stroke':bar[j].block===bar[i].block&&bar[j].offset===bar[j-1].offset+1))j++;
-        const continued=singles?i===0&&exercise.strokes[b-1]?.at(-1).pattern==='stroke':bar[i].offset>0;
-        const p=BEAT_PATTERNS.find(p=>p.id===bar[i].pattern),x1=xs[i]-5,x2=xs[j-1]+5;
-        groups+=`<path d="M${x1} 229v3H${x2}v-3" fill="none" stroke="currentColor" opacity=".35"/><text x="${(x1+x2)/2}" y="248" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" opacity=".65">${continued?'…':''}${p.short}${(singles?j===bar.length&&exercise.strokes[b+1]?.[0].pattern==='stroke':bar[j-1].offset<p.hands.length-1)?'…':''}</text>`;i=j;
+        while(j<bar.length&&brackets[b*count+j]===group&&b*count+j!==group.start)j++;
+        const continued=b*count+i!==group.start,continues=b*count+j-1!==group.end;
+        const x1=xs[i]-5,x2=xs[j-1]+5;
+        groups+=`<path d="M${x1} 229v3H${x2}v-3" fill="none" stroke="currentColor" opacity=".35"/><text x="${(x1+x2)/2}" y="248" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" opacity=".65">${continued?'…':''}${group.label}${continues?'…':''}</text>`;i=j;
       }
       const opening=b===0?repeatBarline(2,true):'<path d="M1 35V85M1 135V175" fill="none" stroke="currentColor"/>';
       const closing=b===exercise.bars-1?repeatBarline(measureWidth-2,false):`<path d="M${measureWidth-4} 35V85M${measureWidth-4} 135V175" fill="none" stroke="currentColor"/>`;
