@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const root=path.join(__dirname,'..'),ctx=vm.createContext({TextEncoder});
 for(const file of ['melodies.js','beats.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
-const patterns=JSON.parse(vm.runInContext('JSON.stringify(MELODY_PATTERNS)',ctx)),plain=x=>JSON.parse(JSON.stringify(x));
+const patterns=JSON.parse(vm.runInContext('JSON.stringify(BEAT_PATTERNS)',ctx)),plain=x=>JSON.parse(JSON.stringify(x));
 let seed=9182;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 const settings={bpm:93,metronome:true,volume:60,sounds:ctx.normalizeSoundSettings()};
 let generated=0,rejected=0;
@@ -27,11 +27,24 @@ function verify(ex){
   }
   const text=ctx.serializeExerciseFile(ex,settings),restored=ctx.parseExerciseFile(text);assert.equal(JSON.parse(text).version,3);assert.deepEqual(plain(restored.exercise),plain(ex));
 }
-for(let mask=1;mask<16;mask++)for(const subdivision of [3,4,6,8])for(let flags=0;flags<8;flags++)for(const bars of [1,2,4]){
+for(let mask=1;mask<2**patterns.length;mask++)for(const subdivision of [3,4,6,8])for(let flags=0;flags<8;flags++)for(const bars of [1,2,4]){
   const selected=patterns.filter((_,i)=>mask&(1<<i)).map(p=>p.id),rules={rightGhostSnare:!!(flags&1),rightAccentSnare:!!(flags&2),leftHat:!!(flags&4)};
   let ex;try{ex=ctx.makeBeatExercise(bars,subdivision,selected,rules,rng);}catch(e){assert.match(e.message,/не собрать бит/);rejected++;continue;}
   assert.ok(ex.blocks.every(id=>selected.includes(id)));verify(ex);generated++;
 }
+// Singles must open up off-grid accents with the default hand rules.
+const defaults={rightGhostSnare:false,rightAccentSnare:false,leftHat:false};
+const rhythms=new Set();
+for(let i=0;i<50;i++){
+  const beat=ctx.makeBeatExercise(4,4,patterns.map(p=>p.id),defaults,rng);
+  for(const bar of beat.strokes)rhythms.add(bar.map(e=>e.accented?e.hand:'.').join(''));
+}
+assert.ok(rhythms.size>10);
+assert.ok([...rhythms].some(row=>[...row].some((h,i)=>i%2&&h!=='.')));
+const singles=ctx.makeBeatExercise(64,8,['stroke'],defaults,rng);
+assert.equal(singles.blocks.length,2048);
+assert.ok(singles.strokes.flat().every((e,i)=>e.accented&&e.hand===(i%2?'R':'L')));
+assert.deepEqual(plain(ctx.parseExerciseFile(ctx.serializeExerciseFile(singles,settings)).exercise),plain(singles));
 // Independently enumerate small cycles and every possible rotation; compare solver feasibility.
 function brute(n,subdivision,selected,rightSnare){
   let found=false;
@@ -42,7 +55,7 @@ function brute(n,subdivision,selected,rightSnare){
   }
   for(const hand of ['R','L'])walk([],hand,hand);return found;
 }
-for(let mask=1;mask<16;mask++)for(const sub of [3,4])for(const right of [false,true]){
+for(let mask=1;mask<2**patterns.length;mask++)for(const sub of [3,4])for(const right of [false,true]){
   const selected=patterns.filter((_,i)=>mask&(1<<i)),expected=brute(sub*4,sub,selected,right);let actual=true;
   try{ctx.makeBeatExercise(1,sub,selected.map(p=>p.id),{rightGhostSnare:false,rightAccentSnare:right,leftHat:false},rng);}catch{actual=false;}
   assert.equal(actual,expected,`Feasibility mask ${mask}, pulse ${sub}, right snare ${right}`);

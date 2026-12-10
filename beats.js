@@ -1,4 +1,5 @@
 'use strict';
+const BEAT_PATTERNS=[...MELODY_PATTERNS,{id:'stroke',name:'Одиночные удары',short:'О',hands:'R',accents:[0]}];
 const BEAT_PULSES={3:'Триоли',4:'Шестнадцатые',6:'Секстоли',8:'Тридцать вторые'};
 const BEAT_RULE_KEYS=['rightGhostSnare','rightAccentSnare','leftHat'];
 function beatRules(value){
@@ -37,11 +38,11 @@ function buildBeatExercise(data){
   const {bars,subdivision,blocks,startingHand,phase,instruments}=data||{};
   if(!Number.isInteger(bars)||bars<1||bars>64||![3,4,6,8].includes(subdivision)||!['R','L'].includes(startingHand)||!Number.isInteger(phase)||phase<0||phase>7)throw new Error('Некорректные параметры бита.');
   const rules=beatRules(data.rules),total=bars*4*subdivision;
-  if(!Array.isArray(blocks)||blocks.length<1||blocks.length>total/4||!Array.isArray(instruments)||instruments.length!==total)throw new Error('Некорректная последовательность бита.');
+  if(!Array.isArray(blocks)||blocks.length<1||blocks.length>total||!Array.isArray(instruments)||instruments.length!==total)throw new Error('Некорректная последовательность бита.');
   let hand=startingHand;const base=[];
   for(const [block,id] of blocks.entries()){
-    const pattern=MELODY_PATTERNS.find(p=>p.id===id);
-    if(!pattern||base.length+pattern.hands.length>total)throw new Error('Неизвестный парадидл или неполный такт.');
+    const pattern=BEAT_PATTERNS.find(p=>p.id===id);
+    if(!pattern||base.length+pattern.hands.length>total)throw new Error('Неизвестная фигура или неполный такт.');
     if(block===0&&phase>=pattern.hands.length)throw new Error('Начало бита выходит за первую фигуру.');
     for(let offset=0;offset<pattern.hands.length;offset++)base.push({hand:hand==='R'?pattern.hands[offset]:oppositeHand(pattern.hands[offset]),accented:pattern.accents.includes(offset),pattern:id,block,offset});
     hand=melodyNextHand(pattern,hand);
@@ -50,7 +51,7 @@ function buildBeatExercise(data){
   const strokes=Array.from({length:bars},()=>[]),measures=[];
   for(let i=0;i<total;i++){
     const e={...beatPulseEvent(subdivision,i%(subdivision*4)),...base[(i+phase)%total],instrument:instruments[i],backbeat:beatBackbeat(i,subdivision)};
-    if(e.backbeat&&!e.accented)throw new Error('На 2-й и 4-й долях нужен акцент парадидла.');
+    if(e.backbeat&&!e.accented)throw new Error('На 2-й и 4-й долях нужен акцент.');
     if(!beatChoices(e,rules).includes(e.instrument))throw new Error('Инструмент нарушает разрешения рук или акцент малого на 2 и 4.');
     strokes[Math.floor(i/(subdivision*4))].push(e);
   }
@@ -63,14 +64,13 @@ function buildBeatExercise(data){
 function makeBeatExercise(bars,subdivision,selected,rules,random=Math.random){
   if(!Number.isInteger(bars)||bars<1||bars>64||![3,4,6,8].includes(subdivision))throw new Error('Выбери от 1 до 64 тактов и пульсацию.');
   rules=beatRules(rules);
-  if(!Array.isArray(selected)||!selected.length||selected.some(id=>!MELODY_PATTERNS.some(p=>p.id===id)))throw new Error('Выбери хотя бы один парадидл.');
-  const patterns=MELODY_PATTERNS.filter(p=>selected.includes(p.id)),total=bars*subdivision*4;
+  if(!Array.isArray(selected)||!selected.length||selected.some(id=>!BEAT_PATTERNS.some(p=>p.id===id)))throw new Error('Выбери хотя бы одну фигуру.');
+  const patterns=BEAT_PATTERNS.filter(p=>selected.includes(p.id)),total=bars*subdivision*4;
   // The score is a rotation of a closed sticking cycle. This permits triplet backbeats
   // without inventing accents or changing the rudiments, including across barlines.
   for(let phase=0;phase<8;phase++){
     const starts=random()<.5?['R','L']:['L','R'];
     for(const start of starts){
-      const memo=new Map();
       function fits(p,slot,hand){
         if(slot+p.hands.length>total||(slot===0&&phase>=p.hands.length))return false;
         for(let j=0;j<p.hands.length;j++)if(beatBackbeat((slot+j-phase+total)%total,subdivision)){
@@ -79,11 +79,12 @@ function makeBeatExercise(bars,subdivision,selected,rules,random=Math.random){
         }
         return true;
       }
-      function finish(slot,hand){
-        if(slot===total)return hand===start;
-        const key=slot+hand;
-        if(!memo.has(key))memo.set(key,patterns.some(p=>fits(p,slot,hand)&&finish(slot+p.hands.length,melodyNextHand(p,hand))));
-        return memo.get(key);
+      // A 64-bar cycle can contain 2048 individual strokes. Avoid deep recursion.
+      const reachable={R:new Uint8Array(total+1),L:new Uint8Array(total+1)};
+      reachable[start][total]=1;
+      const finish=(slot,hand)=>reachable[hand][slot];
+      for(let pos=total-1;pos>=0;pos--)for(const lead of ['R','L']){
+        reachable[lead][pos]=patterns.some(p=>fits(p,pos,lead)&&finish(pos+p.hands.length,melodyNextHand(p,lead)));
       }
       if(!finish(0,start))continue;
       const blocks=[],base=[],counts={};let slot=0,hand=start;
@@ -102,7 +103,7 @@ function makeBeatExercise(bars,subdivision,selected,rules,random=Math.random){
       return buildBeatExercise({bars,subdivision,blocks,startingHand:start,phase,rules,instruments});
     }
   }
-  throw new Error('С этими настройками не собрать бит с малым на 2 и 4. Добавь другие парадидлы, разреши правой акценты на малом или измени пульсацию / число тактов.');
+  throw new Error('С этими настройками не собрать бит с малым на 2 и 4. Добавь другие фигуры, разреши правой акценты на малом или измени пульсацию / число тактов.');
 }
 function beatPlaybackPlan(exercise,bpm,metronome){
   const seconds=60/bpm/exercise.subdivision,sounds=[],positions=[],perBar=exercise.subdivision*4;
@@ -131,7 +132,7 @@ function beatLayout(exercise,availableWidth,forcedColumns,firstBar=0,lastBar=exe
       let groups='';
       for(let i=0;i<bar.length;){
         let j=i+1;while(j<bar.length&&bar[j].block===bar[i].block&&bar[j].offset===bar[j-1].offset+1)j++;
-        const p=MELODY_PATTERNS.find(p=>p.id===bar[i].pattern),x1=xs[i]-5,x2=xs[j-1]+5;
+        const p=BEAT_PATTERNS.find(p=>p.id===bar[i].pattern),x1=xs[i]-5,x2=xs[j-1]+5;
         groups+=`<path d="M${x1} 229v3H${x2}v-3" fill="none" stroke="currentColor" opacity=".35"/><text x="${(x1+x2)/2}" y="248" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" opacity=".65">${bar[i].offset?'…':''}${p.short}${bar[j-1].offset<p.hands.length-1?'…':''}</text>`;i=j;
       }
       const opening=b===0?repeatBarline(2,true):'<path d="M1 35V85M1 135V175" fill="none" stroke="currentColor"/>';
