@@ -7,6 +7,13 @@ for(const invalid of [null,undefined,5,[],{}, {metronome:'missing',kit:{snare:'m
 const saved={metronome:'wood',kit:{snare:'deep',kick:'electronic',hat:'unknown'},unexpected:true};
 const normalized=core.normalizeSoundSettings(saved);
 assert.equal(normalized.metronome,'wood');assert.equal(normalized.kit.snare,'deep');assert.equal(normalized.kit.kick,'electronic');assert.equal(normalized.kit.hat,'dry');assert.equal(normalized.unexpected,undefined);
+for(const saved of [undefined,defaults]){
+  const profiles=core.loadSoundProfiles(saved);
+  for(const mode of ['beats','melodies'])assert.ok(Object.values(profiles[core.soundProfile(mode)]).every(x=>x==='acoustic'));
+  for(const mode of ['etudes','accents'])assert.equal(profiles[core.soundProfile(mode)].snare,'pad');
+}
+assert.equal(core.loadSoundProfiles(saved).kit.snare,'deep');
+assert.equal(core.loadSoundProfiles({kitProfile:defaults.kit}).kit.snare,'pad');
 const rms=samples=>Math.sqrt(samples.reduce((sum,x)=>sum+x*x,0)/samples.length);
 function context(sampleRate){
   const sources=[];

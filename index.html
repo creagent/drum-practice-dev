@@ -128,15 +128,16 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 <p class="error" id="beat-error" role="alert" hidden></p>
 </form></section>
 <section id="panel-sounds" aria-labelledby="sounds-title" hidden>
-<div class="section-heading"><div class="eyebrow">Твоя палитра</div><h2 id="sounds-title">Звуки</h2><p>Выбери тембры и сравни их на коротком ритме. Эти звуки используются в этюдах, акцентах и обыгрывании мелодий.</p></div>
+<div class="section-heading"><div class="eyebrow">Твоя палитра</div><h2 id="sounds-title">Звуки</h2><p>Выбери тембры и сравни их на коротком ритме. Для установки и пэда можно выбрать разные звуки. Метроном общий.</p></div>
+<div class="field melody-voice"><label for="sound-profile">Звуки для упражнений</label><select id="sound-profile"><option value="kit">Биты и обыгрывание мелодий</option><option value="pad">Этюды и акценты</option></select></div>
 <div class="sound-demo sound-panel">
 <div class="sound-panel-heading"><div><h3>Послушать вместе</h3><p>Четыре такта 4/4: грув, акценты и переход по томам.</p></div><div class="tempo-control"><label for="demo-tempo">Темп</label><input id="demo-tempo" type="number" min="40" max="240" step="1" value="100" required inputmode="numeric"><span>BPM</span></div></div>
 <div class="demo-transport"><button type="button" data-demo="metronome">▶ Метроном</button><button type="button" data-demo="kit">▶ Установка</button><button class="play-button" type="button" data-demo="together">▶ Вместе</button><button id="demo-stop" type="button" disabled>■ Стоп</button><label class="volume-control" for="demo-volume">Громкость<input id="demo-volume" type="range" min="0" max="100" value="60"></label></div>
 <div class="demo-progress"><div class="demo-beats" aria-hidden="true"><span></span><span></span><span></span><span></span></div><span id="demo-position"></span></div><p id="demo-status" class="player-status" role="status">Нажми на вариант демо или послушай отдельный инструмент ниже.</p>
 </div>
 <div class="sound-panel"><div class="sound-panel-heading"><div><h3>Метроном</h3><p>Первая доля звучит выше, чтобы было легче слышать начало такта.</p></div></div><fieldset id="metronome-sounds" class="sound-options" aria-label="Тембр метронома"></fieldset></div>
-<div class="sound-panel"><div class="sound-panel-heading"><div><h3>Барабанная установка</h3><p>У малого барабана для сравнения прозвучат тихий удар и акцент.</p></div></div><div class="acoustic-preset"><div><strong>Акустическая установка</strong><p>Записи настоящих барабанов. Удары чередуются, тихие ноты и акценты малого записаны отдельно. Весь набор — 3,4 МБ.</p></div><button id="use-acoustic" type="button" class="play-button">Выбрать акустическую установку</button></div><p id="acoustic-status" class="sound-note" role="status">Живые записи загружаются при первом прослушивании и сохраняются офлайн.</p><div id="kit-sounds" class="kit-sounds"></div><p class="sound-note">Бочка, хай-хэт, томы и тарелки звучат в обыгрывании мелодий и демо установки. «Живая запись» — акустические барабаны, остальные варианты — синтезированные тембры.</p><p class="sound-note sound-credits">Записи: <a href="https://github.com/endolith/Salamander-Drumkit" target="_blank" rel="noopener">Salamander Drumkit — Alexander Holm</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Для сайта удалены начальная тишина, сокращены хвосты и настроена громкость. <a href="./assets/audio/salamander-v1/README.md" target="_blank" rel="noopener">Об источнике</a>.</p></div>
-<div class="sound-settings-footer"><p class="status" id="sound-settings-status" role="status">Выбор сохраняется на этом устройстве.</p><button id="reset-sounds" type="button">Вернуть исходные звуки</button></div>
+<div class="sound-panel"><div class="sound-panel-heading"><div><h3>Барабанная установка</h3><p>У малого барабана для сравнения прозвучат тихий удар и акцент.</p></div></div><div class="acoustic-preset"><div><strong>Акустическая установка</strong><p>Записи настоящих барабанов. Удары чередуются, тихие ноты и акценты малого записаны отдельно. Весь набор — 3,4 МБ.</p></div><button id="use-acoustic" type="button" class="play-button">Выбрать акустическую установку</button></div><p id="acoustic-status" class="sound-note" role="status">Живые записи загружаются при первом прослушивании и сохраняются офлайн.</p><div id="kit-sounds" class="kit-sounds"></div><p class="sound-note">В битах и обыгрывании мелодий по умолчанию звучит живая установка. «Живая запись» — акустические барабаны, остальные варианты — синтезированные тембры.</p><p class="sound-note sound-credits">Записи: <a href="https://github.com/endolith/Salamander-Drumkit" target="_blank" rel="noopener">Salamander Drumkit — Alexander Holm</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Для сайта удалены начальная тишина, сокращены хвосты и настроена громкость. <a href="./assets/audio/salamander-v1/README.md" target="_blank" rel="noopener">Об источнике</a>.</p></div>
+<div class="sound-settings-footer"><p class="status" id="sound-settings-status" role="status">Выбор сохраняется на этом устройстве.</p><button id="reset-sounds" type="button">Сбросить тембры раздела</button></div>
 </section>
 <section id="panel-paradiddles" aria-labelledby="rudiment-title" hidden>
 <div class="section-heading"><div class="eyebrow">Парадидлы · практика рук</div><h2 id="rudiment-title">Парадидл</h2><p id="rudiment-intro">Проходи строки по порядку, сохраняя ровную пульсацию и выделяя акценты.</p></div>
@@ -512,6 +513,19 @@ function normalizeSoundSettings(value) {
   const valid=(options,id)=>options.some(option=>option[0]===id)?id:options[0][0];
   return {metronome:valid(METRONOME_SOUNDS,value?.metronome),kit:Object.fromEntries(Object.entries(KIT_SOUNDS).map(([id,item])=>[id,valid(item.options,value?.kit?.[id])]))};
 }
+function soundProfile(mode){return mode==='beats'||mode==='melodies'?'kit':'pad';}
+function defaultKit(profile){
+  const kit=normalizeSoundSettings().kit;
+  if(profile==='kit')for(const id of Object.keys(kit))kit[id]='acoustic';
+  return kit;
+}
+function loadSoundProfiles(saved){
+  const legacy=normalizeSoundSettings(saved);
+  // Migrate explicit custom voices, but replace the old factory preset for the kit.
+  const pad=defaultKit('pad'),kit=defaultKit('kit');
+  for(const id of Object.keys(kit))if(legacy.kit[id]!==pad[id])kit[id]=legacy.kit[id];
+  return {metronome:legacy.metronome,pad:legacy.kit,kit:saved?.kitProfile?normalizeSoundSettings({kit:saved.kitProfile}).kit:kit};
+}
 function makeSoundBuffer(context,kind,variant) {
   const voice=kind==='drum'||kind==='softDrum'?'snare':kind;
   variant=variant||(voice==='snare'?'pad':'dry');
@@ -762,8 +776,17 @@ if(typeof document!=='undefined') {
   const states={etudes:{etude:null,page:0},accents:{etude:null,page:0},melodies:{etude:null,page:0},beats:{etude:null,page:0}};
   let mode='etudes',section='',etude=null,layout=null,printing=false,importVersion=0;
   let audio=null,player=null,acousticLibrary=null,startVersion=0,playbackTarget='exercise',activeStroke=null,activeHand=null,activeGlyph=null,activeMeasure=null,lastPosition=null;
-  let soundSettings;
-  try{soundSettings=normalizeSoundSettings(JSON.parse(localStorage.getItem('rhythm-dev-sounds-v1')));}catch{soundSettings=normalizeSoundSettings();}
+  let savedSounds;
+  try{savedSounds=JSON.parse(localStorage.getItem('rhythm-dev-sounds-v1'));}catch{}
+  const profiles=loadSoundProfiles(savedSounds),fileSounds=new WeakMap();
+  const profileSelect=$('sound-profile');
+  function selectedSounds(demo=false){
+    if(!demo&&fileSounds.has(etude))return fileSounds.get(etude);
+    return {metronome:profiles.metronome,kit:profiles[demo?profileSelect.value:soundProfile(mode)]};
+  }
+  function clearFileSounds(profile){
+    for(const [key,state] of Object.entries(states))if(!profile||soundProfile(key)===profile)fileSounds.delete(state.etude);
+  }
   const restPercent=()=>Math.min(99,Number($('rest-chance').value));
   $('rest-chance').addEventListener('input',()=>{
     const value=restPercent()+'%';$('rest-value').value=value;
@@ -843,7 +866,7 @@ if(typeof document!=='undefined') {
     if(audio.state!=='running')throw new Error('Не удалось включить звук. Попробуй нажать кнопку ещё раз.');
   }
   async function applySoundSelection(version,statusId) {
-    const selected=normalizeSoundSettings(soundSettings),instruments=Object.keys(selected.kit).filter(id=>selected.kit[id]==='acoustic');
+    const selected=normalizeSoundSettings(selectedSounds(playbackTarget==='demo')),instruments=Object.keys(selected.kit).filter(id=>selected.kit[id]==='acoustic');
     const banks=await acousticLibrary.load(instruments,(done,total)=>{
       if(total&&version===startVersion)$(statusId).textContent=`Загрузка акустики: ${done} из ${total} инструментов…`;
     });
@@ -960,24 +983,30 @@ if(typeof document!=='undefined') {
   $('metronome-sounds').innerHTML=METRONOME_SOUNDS.map(([id,label])=>`<label class="sound-option"><input type="radio" name="metronome-sound" value="${id}">${label}</label>`).join('');
   $('kit-sounds').innerHTML=Object.entries(KIT_SOUNDS).map(([id,item])=>`<div class="kit-sound"><label for="sound-${id}">${item.name}</label><div class="kit-sound-controls"><select id="sound-${id}" data-sound="${id}">${item.options.map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select><button type="button" data-preview="${id}" aria-label="Послушать: ${item.name}" aria-pressed="false">▶</button></div></div>`).join('');
   function showSoundSettings() {
+    const soundSettings=selectedSounds(true);
     document.querySelectorAll('[name="metronome-sound"]').forEach(input=>{input.checked=input.value===soundSettings.metronome;});
     for(const id of Object.keys(KIT_SOUNDS))$('sound-'+id).value=soundSettings.kit[id];
   }
   function saveSoundSettings() {
     stopPlayback();
     $('acoustic-status').textContent='Живые записи загружаются при первом прослушивании и сохраняются офлайн.';
-    try{localStorage.setItem('rhythm-dev-sounds-v1',JSON.stringify(soundSettings));$('sound-settings-status').textContent='Звуки сохранены. Метроном и малый применяются к этюдам и акцентам.';}
+    try{localStorage.setItem('rhythm-dev-sounds-v1',JSON.stringify({metronome:profiles.metronome,kit:profiles.pad,kitProfile:profiles.kit}));$('sound-settings-status').textContent='Звуки сохранены.';}
     catch{$('sound-settings-status').textContent='Звуки выбраны на эту сессию. Браузер не разрешил сохранить настройки.';}
   }
   showSoundSettings();
-  $('metronome-sounds').addEventListener('change',event=>{soundSettings.metronome=event.target.value;saveSoundSettings();});
+  profileSelect.addEventListener('change',()=>{stopPlayback();showSoundSettings();$('sound-settings-status').textContent='Выбор сохраняется на этом устройстве.';});
+  $('metronome-sounds').addEventListener('change',event=>{
+    profiles.metronome=event.target.value;
+    for(const state of Object.values(states))if(fileSounds.has(state.etude))fileSounds.get(state.etude).metronome=profiles.metronome;
+    saveSoundSettings();
+  });
   $('kit-sounds').addEventListener('change',event=>{
     const id=event.target.dataset.sound;if(!Object.hasOwn(KIT_SOUNDS,id))return;
-    soundSettings.kit[id]=event.target.value;saveSoundSettings();
+    profiles[profileSelect.value][id]=event.target.value;clearFileSounds(profileSelect.value);saveSoundSettings();
   });
-  $('reset-sounds').addEventListener('click',()=>{soundSettings=normalizeSoundSettings();showSoundSettings();saveSoundSettings();});
+  $('reset-sounds').addEventListener('click',()=>{profiles[profileSelect.value]=defaultKit(profileSelect.value);clearFileSounds(profileSelect.value);showSoundSettings();saveSoundSettings();});
   $('use-acoustic').addEventListener('click',()=>{
-    for(const id of Object.keys(KIT_SOUNDS))soundSettings.kit[id]='acoustic';
+    profiles[profileSelect.value]=defaultKit('kit');clearFileSounds(profileSelect.value);
     showSoundSettings();saveSoundSettings();$('demo-status').textContent='Акустическая установка выбрана. Нажми «Вместе» или «Установка».';
   });
   async function startDemo(button) {
@@ -1053,7 +1082,7 @@ if(typeof document!=='undefined') {
     return group==='paradiddles'&&Object.hasOwn(rudiments,type)&&!extra.length?route:'etudes';
   }
   function activateSection(next,scroll=false) {
-    importVersion++;stopPlayback();section=next;
+    const sectionBeforeSounds=section;importVersion++;stopPlayback();section=next;
     const isBeat=next==='paradiddles/beats',isMelody=next==='paradiddles/melodies',isRudiment=next.startsWith('paradiddles/')&&!isMelody&&!isBeat,isSounds=next==='sounds';
     $('panel-beats').hidden=!isBeat;$('panel-melodies').hidden=!isMelody;if(isMelody||isBeat)$('paradiddles-nav').open=true;
     $('panel-etudes').hidden=next!=='etudes';$('panel-accents').hidden=next!=='accents';
@@ -1064,7 +1093,7 @@ if(typeof document!=='undefined') {
     });
     if(isRudiment){
       showRudiment(next.split('/')[1]);
-    }else if(isSounds){document.title='Звуки · Ритмика — разработка';
+    }else if(isSounds){profileSelect.value=sectionBeforeSounds? soundProfile(mode):'kit';showSoundSettings();document.title='Звуки · Ритмика — разработка';
     }else{
       mode=isBeat?'beats':isMelody?'melodies':next;document.title=(mode==='beats'?'Биты':mode==='melodies'?'Обыгрывание мелодий':mode==='etudes'?'Этюды':'Акценты')+' · Ритмика — разработка';
       if(!states[mode].etude)(mode==='beats'?beatForm:mode==='melodies'?melodyForm:mode==='etudes'?form:accentForm).requestSubmit();else showExercise();
@@ -1103,7 +1132,7 @@ if(typeof document!=='undefined') {
   $('save-exercise').addEventListener('click',()=>{
     if(!etude||!$('tempo').reportValidity())return;
     try{
-      const text=serializeExerciseFile(etude,{bpm:Number($('tempo').value),metronome:$('metronome').checked,volume:Number($('volume').value),sounds:soundSettings});
+      const text=serializeExerciseFile(etude,{bpm:Number($('tempo').value),metronome:$('metronome').checked,volume:Number($('volume').value),sounds:selectedSounds()});
       const stamp=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
       download(new Blob([text],{type:'application/json'}),filename(etude,stamp+'.ritmika'));
       fileStatus('Файл упражнения подготовлен. Чтобы сыграть его позже, нажми «Открыть из файла».');
@@ -1120,7 +1149,7 @@ if(typeof document!=='undefined') {
       stopPlayback();
       states[imported.kind]={etude:imported.exercise,page:0};
       $('tempo').value=imported.playback.bpm;$('metronome').checked=imported.playback.metronome;$('volume').value=imported.playback.volume;
-      soundSettings=imported.playback.sounds;showSoundSettings();saveSoundSettings();
+      fileSounds.set(imported.exercise,imported.playback.sounds);
       if(imported.kind==='beats'){
         $('beat-bars').value=imported.exercise.bars;$('beat-pulse').value=imported.exercise.subdivision;
         $('beat-right-ghost').checked=imported.exercise.rules.rightGhostSnare;$('beat-right-accent').checked=imported.exercise.rules.rightAccentSnare;$('beat-left-hat').checked=imported.exercise.rules.leftHat;
