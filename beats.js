@@ -9,7 +9,9 @@ function beatRules(value){
   if(![null,0,1,2].includes(strokeLimit))throw new Error('Некорректный предел акцентов.');
   const kickEvery=value.kickEvery===undefined?0:value.kickEvery; // Older files have no downbeat constraint.
   if(![0,1,2].includes(kickEvery))throw new Error("Некорректное правило начала такта.");
-  return {...Object.fromEntries(BEAT_RULE_KEYS.map(key=>[key,value[key]])),strokeLimit,kickEvery};
+  const snareOnly24=value.snareOnly24===undefined?false:value.snareOnly24; // Preserve older exercises.
+  if(typeof snareOnly24!=='boolean')throw new Error('Некорректное правило акцентов малого.');
+  return {snareOnly24,...Object.fromEntries(BEAT_RULE_KEYS.map(key=>[key,value[key]])),strokeLimit,kickEvery};
 }
 function beatBackbeat(slot,subdivision){return slot%(subdivision*4)===subdivision||slot%(subdivision*4)===subdivision*3;}
 function requiredBeatVoice(slot,subdivision,rules){
@@ -20,6 +22,7 @@ function canPlayRequired(hand,voice,rules){
   return voice==='hat'?hand==='R'||rules.leftHat:hand==='L'||rules.rightAccentSnare;
 }
 function beatChoices(stroke,rules,required){
+  if(!required&&stroke.accented&&rules.snareOnly24)required='hat';
   if(required)return stroke.accented&&canPlayRequired(stroke.hand,required,rules)?[required]:[];
   if(stroke.hand==='L')return rules.leftHat?['snare','hat']:['snare'];
   return (stroke.accented?rules.rightAccentSnare:rules.rightGhostSnare)?['hat','snare']:['hat'];
@@ -81,7 +84,7 @@ function buildBeatExercise(data){
 }
 function makeBeatExercise(bars,subdivision,selected,rules,random=Math.random){
   if(!Number.isInteger(bars)||bars<1||bars>64||![3,4,6,8].includes(subdivision))throw new Error('Выбери от 1 до 64 тактов и пульсацию.');
-  rules=beatRules({...rules,kickEvery:rules?.kickEvery??2,strokeLimit:rules?.strokeLimit??1});
+  rules=beatRules({...rules,snareOnly24:rules?.snareOnly24??true,kickEvery:rules?.kickEvery??2,strokeLimit:rules?.strokeLimit??1});
   if(!Array.isArray(selected)||!selected.length||selected.some(id=>!BEAT_PATTERNS.some(p=>p.id===id)))throw new Error('Выбери хотя бы одну фигуру.');
   const patterns=BEAT_PATTERNS.filter(p=>selected.includes(p.id)),total=bars*subdivision*4;
   // The score is a rotation of a closed sticking cycle. This permits triplet backbeats
@@ -95,9 +98,11 @@ function makeBeatExercise(bars,subdivision,selected,rules,random=Math.random){
         // A fixed first accent cannot immediately follow a mandatory accent.
         if(rules.strokeLimit===1&&p.id!=='stroke'&&requiredAt(slot-1))return false;
         for(let j=0;j<p.hands.length;j++){
-          const required=requiredAt(slot+j);if(!required)continue;
+          const required=requiredAt(slot+j);
+          const fixedAccent=p.id!=='stroke'&&p.accents.includes(j);
+          if(!required&&!(fixedAccent&&rules.snareOnly24))continue;
           const actual=hand==='R'?p.hands[j]:oppositeHand(p.hands[j]);
-          if((p.id==='stroke'&&!rules.strokeLimit)||!p.accents.includes(j)||!canPlayRequired(actual,required,rules))return false;
+          if((p.id==='stroke'&&!rules.strokeLimit)||!p.accents.includes(j)||!canPlayRequired(actual,required||'hat',rules))return false;
         }
         return true;
       }
@@ -131,7 +136,7 @@ function makeBeatExercise(bars,subdivision,selected,rules,random=Math.random){
         optional[k]=optional.at(-1);optional.pop();
         const adjacent=accent(i-1)||accent(i+1);
         const triple=(accent(i-2)&&accent(i-1))||(accent(i-1)&&accent(i+1))||(accent(i+1)&&accent(i+2));
-        if(rules.strokeLimit&&!triple&&(rules.strokeLimit===2||!adjacent)&&random()<.5)base[i].accented=true;
+        if((!rules.snareOnly24||canPlayRequired(base[i].hand,'hat',rules))&&rules.strokeLimit&&!triple&&(rules.strokeLimit===2||!adjacent)&&random()<.5)base[i].accented=true;
         else blocks[base[i].block]='quiet';
       }
       const instruments=Array.from({length:total},(_,i)=>{
@@ -141,7 +146,7 @@ function makeBeatExercise(bars,subdivision,selected,rules,random=Math.random){
       return buildBeatExercise({bars,subdivision,blocks,startingHand:start,phase,rules,instruments});
     }
   }
-  throw new Error('С этими настройками не собрать бит с малым на 2 и 4. Попробуй изменить правило начала такта, добавить фигуры или разрешить рукам больше вариантов.');
+  throw new Error('С этими настройками не собрать бит с малым на 2 и 4. Попробуй изменить правило начала такта, добавить фигуры или ослабить ограничения рук и малого.');
 }
 function beatPlaybackPlan(exercise,bpm,metronome){
   const seconds=60/bpm/exercise.subdivision,sounds=[],positions=[],perBar=exercise.subdivision*4;

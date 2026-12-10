@@ -28,12 +28,12 @@ function verify(ex){
   const text=ctx.serializeExerciseFile(ex,settings),restored=ctx.parseExerciseFile(text);assert.equal(JSON.parse(text).version,3);assert.deepEqual(plain(restored.exercise),plain(ex));
 }
 for(let mask=1;mask<2**patterns.length;mask++)for(const subdivision of [3,4,6,8])for(let flags=0;flags<8;flags++)for(const bars of [1,2,4]){
-  const selected=patterns.filter((_,i)=>mask&(1<<i)).map(p=>p.id),rules={kickEvery:0,rightGhostSnare:!!(flags&1),rightAccentSnare:!!(flags&2),leftHat:!!(flags&4)};
+  const selected=patterns.filter((_,i)=>mask&(1<<i)).map(p=>p.id),rules={snareOnly24:false,kickEvery:0,rightGhostSnare:!!(flags&1),rightAccentSnare:!!(flags&2),leftHat:!!(flags&4)};
   let ex;try{ex=ctx.makeBeatExercise(bars,subdivision,selected,rules,rng);}catch(e){assert.match(e.message,/не собрать бит/);rejected++;continue;}
   assert.ok(ex.blocks.every(id=>selected.includes(id==="quiet"?"stroke":id)));verify(ex);generated++;
 }
 // Singles must open up off-grid accents with the default hand rules.
-const defaults={kickEvery:0,rightGhostSnare:false,rightAccentSnare:false,leftHat:false};
+const defaults={snareOnly24:false,kickEvery:0,rightGhostSnare:false,rightAccentSnare:false,leftHat:false};
 const rhythms=new Set();
 for(let i=0;i<50;i++){
   const beat=ctx.makeBeatExercise(4,4,patterns.map(p=>p.id),defaults,rng);
@@ -82,6 +82,19 @@ for(const pulse of [3,4,6,8]){
   const beat=ctx.makeBeatExercise(4,pulse,patterns.map(p=>p.id),{rightGhostSnare:false,rightAccentSnare:false,leftHat:false},rng);
   for(const b of [0,2])assert.ok(beat.strokes[b][0].accented&&beat.strokes[b][0].hand==='R'&&beat.strokes[b][0].instrument==='hat');
 }
+delete old.rules.snareOnly24;
+assert.equal(ctx.buildBeatExercise(old).rules.snareOnly24,false);
+assert.throws(()=>ctx.buildBeatExercise({...old,rules:{...old.rules,snareOnly24:true}}));
+assert.throws(()=>ctx.buildBeatExercise({...old,rules:{...old.rules,snareOnly24:1}}));
+for(const pulse of [3,4,6,8])for(let flags=0;flags<8;flags++){
+  const rules={rightGhostSnare:!!(flags&1),rightAccentSnare:!!(flags&2),leftHat:!!(flags&4)};
+  const beat=ctx.makeBeatExercise(4,pulse,patterns.map(p=>p.id),rules,rng);
+  assert.equal(beat.rules.snareOnly24,true);
+  verify(beat);
+  const plan=ctx.makePlaybackPlan(beat,60,false);
+  assert.deepEqual(Array.from(plan.sounds.filter(s=>s.kind==='drum'),s=>s.at),[1,3,5,7,9,11,13,15]);
+  if(!flags)assert.ok(plan.sounds.some(s=>s.kind==='softDrum'));
+}
 delete old.rules.kickEvery;
 assert.equal(ctx.buildBeatExercise(old).rules.kickEvery,0);
 assert.throws(()=>ctx.buildBeatExercise({...old,rules:{...old.rules,kickEvery:1}}));
@@ -98,15 +111,15 @@ function brute(n,subdivision,selected,rightSnare){
 }
 for(let mask=1;mask<2**patterns.length;mask++)for(const sub of [3,4])for(const right of [false,true]){
   const selected=patterns.filter((_,i)=>mask&(1<<i)),expected=brute(sub*4,sub,selected,right);let actual=true;
-  try{ctx.makeBeatExercise(1,sub,selected.map(p=>p.id),{kickEvery:0,rightGhostSnare:false,rightAccentSnare:right,leftHat:false},rng);}catch{actual=false;}
+  try{ctx.makeBeatExercise(1,sub,selected.map(p=>p.id),{snareOnly24:false,kickEvery:0,rightGhostSnare:false,rightAccentSnare:right,leftHat:false},rng);}catch{actual=false;}
   assert.equal(actual,expected,`Feasibility mask ${mask}, pulse ${sub}, right snare ${right}`);
 }
 for(const sub of [3,4,6,8]){
-  const ex=ctx.makeBeatExercise(64,sub,patterns.map(p=>p.id),{kickEvery:0,rightGhostSnare:true,rightAccentSnare:true,leftHat:true},rng);verify(ex);
+  const ex=ctx.makeBeatExercise(64,sub,patterns.map(p=>p.id),{snareOnly24:false,kickEvery:0,rightGhostSnare:true,rightAccentSnare:true,leftHat:true},rng);verify(ex);
   const pages=ctx.scorePDFPages(ex),svg=ctx.scoreSVG(ex,1);assert.ok(!/NaN|undefined/.test(pages.join('')+svg));
   assert.equal((svg.match(/data-stroke=/g)||[]).length,64*sub*4);assert.equal((pages.join('').match(/data-hand=/g)||[]).length,64*sub*4);
   assert.equal((svg.match(/class="repeat-start"/g)||[]).length,1);assert.equal((svg.match(/class="repeat-end"/g)||[]).length,1);
 }
-const ex=ctx.makeBeatExercise(2,4,['single'],{kickEvery:0,rightGhostSnare:false,rightAccentSnare:false,leftHat:false},rng),saved=JSON.parse(ctx.serializeExerciseFile(ex,settings));
+const ex=ctx.makeBeatExercise(2,4,['single'],{snareOnly24:false,kickEvery:0,rightGhostSnare:false,rightAccentSnare:false,leftHat:false},rng),saved=JSON.parse(ctx.serializeExerciseFile(ex,settings));
 for(const change of [x=>{x.exercise.instruments[4]='hat';},x=>{x.exercise.phase=9;},x=>{delete x.exercise.rules.leftHat;},x=>{x.exercise.blocks[0]='unknown';},x=>{x.exercise.subdivision=5;},x=>{x.exercise.bars=65;},x=>{x.exercise.instruments.pop();}]){const bad=structuredClone(saved);change(bad);assert.throws(()=>ctx.parseExerciseFile(JSON.stringify(bad)));}
 console.log(`PASS: ${generated} valid beats, ${rejected} incompatible settings, independent feasibility search, exact 2/4 snare, hand permissions, every pulse, accents, loops, exports and file round-trips.`);
