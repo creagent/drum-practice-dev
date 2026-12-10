@@ -99,18 +99,24 @@ delete old.rules.kickEvery;
 assert.equal(ctx.buildBeatExercise(old).rules.kickEvery,0);
 assert.throws(()=>ctx.buildBeatExercise({...old,rules:{...old.rules,kickEvery:1}}));
 assert.throws(()=>ctx.buildBeatExercise({...old,rules:{...old.rules,kickEvery:3}}));
-// Leading alternating pairs extend the sticking, even across a bar or repeat.
-for(const lead of ['R','L']){
-  const mirror=h=>lead==='R'?h:h==='R'?'L':'R';
-  for(const [pairs,id,label] of [[1,'single','2П'],[1,'double','3П'],[2,'single','3П'],[0,'single','П']]){
-    const prefix=Array.from('RL'.repeat(pairs),hand=>({hand:mirror(hand),pattern:'stroke',offset:0}));
-    const body=Array.from(patterns.find(p=>p.id===id).hands,(hand,offset)=>({hand:mirror(hand),pattern:id,offset}));
-    for(const hits of [[...prefix,...body],[...body,...prefix]]){
-      const groups=ctx.beatBrackets([hits.slice(0,3),hits.slice(3)]);
-      assert.equal(new Set(groups).size,1);assert.equal(groups[0].label,label);
+// Compare actual kick events over many grooves, not just the slider value.
+for(const pulse of [3,4,6,8]){
+  const totals=[0,50,100].map(difficulty=>{
+    let kicks=0,offbeat=0;
+    for(let i=0;i<40;i++){
+      const beat=ctx.makeBeatExercise(4,pulse,patterns.map(p=>p.id),{rightGhostSnare:false,rightAccentSnare:false,leftHat:pulse===3,difficulty},rng);
+      if(!i)verify(beat);
+      for(const hit of ctx.makePlaybackPlan(beat,60,false).sounds)if(hit.kind==='kick'){
+        kicks++;if(!Number.isInteger(hit.at))offbeat++;
+      }
     }
-  }
+    return {kicks,offbeat};
+  });
+  for(const key of ['kicks','offbeat'])assert.ok(totals[0][key]<totals[1][key]&&totals[1][key]<totals[2][key],JSON.stringify(totals));
+  console.log(pulse,totals);
 }
+assert.equal(ctx.buildBeatExercise(old).rules.difficulty,50);
+assert.throws(()=>ctx.buildBeatExercise({...old,rules:{...old.rules,difficulty:101}}));
 // Independently enumerate small cycles and every possible rotation; compare solver feasibility.
 function brute(n,subdivision,selected,rightSnare){
   let found=false;

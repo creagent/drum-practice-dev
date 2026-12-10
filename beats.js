@@ -11,7 +11,9 @@ function beatRules(value){
   if(![0,1,2].includes(kickEvery))throw new Error("Некорректное правило начала такта.");
   const snareOnly24=value.snareOnly24===undefined?false:value.snareOnly24; // Preserve older exercises.
   if(typeof snareOnly24!=='boolean')throw new Error('Некорректное правило акцентов малого.');
-  return {snareOnly24,...Object.fromEntries(BEAT_RULE_KEYS.map(key=>[key,value[key]])),strokeLimit,kickEvery};
+  const difficulty=value.difficulty===undefined?50:value.difficulty;
+  if(!Number.isInteger(difficulty)||difficulty<0||difficulty>100)throw new Error('Некорректная сложность бита.');
+  return {difficulty,snareOnly24,...Object.fromEntries(BEAT_RULE_KEYS.map(key=>[key,value[key]])),strokeLimit,kickEvery};
 }
 function beatBackbeat(slot,subdivision){return slot%(subdivision*4)===subdivision||slot%(subdivision*4)===subdivision*3;}
 function requiredBeatVoice(slot,subdivision,rules){
@@ -114,35 +116,55 @@ function makeBeatExercise(bars,subdivision,selected,rules,random=Math.random){
         reachable[lead][pos]=patterns.some(p=>fits(p,pos,lead)&&finish(pos+p.hands.length,melodyNextHand(p,lead)));
       }
       if(!finish(0,start))continue;
-      const blocks=[],base=[],counts={};let slot=0,hand=start;
-      while(slot<total){
-        const choices=patterns.filter(p=>fits(p,slot,hand)&&finish(slot+p.hands.length,melodyNextHand(p,hand)));
-        const weights=choices.map(p=>1/(1+(counts[p.id]||0)));let pick=random()*weights.reduce((a,b)=>a+b,0);
-        const p=choices.find((_,i)=>(pick-=weights[i])<0)||choices.at(-1);
-        blocks.push(p.id);counts[p.id]=(counts[p.id]||0)+1;
-        for(let j=0;j<p.hands.length;j++)base.push({hand:hand==='R'?p.hands[j]:oppositeHand(p.hands[j]),accented:p.accents.includes(j),block:blocks.length-1});
-        slot+=p.hands.length;hand=melodyNextHand(p,hand);
-      }
-      // Reserve all fixed accents first, including backbeats across the repeat.
-      const optional=[];
-      base.forEach((e,i)=>{
-        if(blocks[e.block]==='stroke'&&!requiredAt(i)){
-          e.accented=false;optional.push(i);
+      const level=rules.difficulty/100;
+      function candidate(){
+        const blocks=[],base=[],counts={};let slot=0,hand=start;
+        while(slot<total){
+          const choices=patterns.filter(p=>fits(p,slot,hand)&&finish(slot+p.hands.length,melodyNextHand(p,hand)));
+          const weights=choices.map(p=>{
+            // At low levels prefer figures whose fixed accents land on quarter beats.
+            const offbeats=p.id==='stroke'?0:p.accents.filter(j=>(slot+j-phase)%subdivision!==0).length;
+            return Math.pow(Math.min(1,.05+1.9*level),offbeats)/(1+(counts[p.id]||0));
+          });
+          let pick=random()*weights.reduce((a,b)=>a+b,0);
+          const p=choices.find((_,i)=>(pick-=weights[i])<0)||choices.at(-1);
+          blocks.push(p.id);counts[p.id]=(counts[p.id]||0)+1;
+          for(let j=0;j<p.hands.length;j++)base.push({hand:hand==='R'?p.hands[j]:oppositeHand(p.hands[j]),accented:p.accents.includes(j),block:blocks.length-1});
+          slot+=p.hands.length;hand=melodyNextHand(p,hand);
         }
-      });
-      const accent=i=>base[(i+total)%total].accented;
-      while(optional.length){
-        const k=Math.floor(random()*optional.length),i=optional[k];
-        optional[k]=optional.at(-1);optional.pop();
-        const adjacent=accent(i-1)||accent(i+1);
-        const triple=(accent(i-2)&&accent(i-1))||(accent(i-1)&&accent(i+1))||(accent(i+1)&&accent(i+2));
-        if((!rules.snareOnly24||canPlayRequired(base[i].hand,'hat',rules))&&rules.strokeLimit&&!triple&&(rules.strokeLimit===2||!adjacent)&&random()<.5)base[i].accented=true;
-        else blocks[base[i].block]='quiet';
+        // Reserve all fixed accents first, including backbeats across the repeat.
+        const optional=[];
+        base.forEach((e,i)=>{
+          if(blocks[e.block]==='stroke'&&!requiredAt(i)){
+            e.accented=false;optional.push(i);
+          }
+        });
+        const accent=i=>base[(i+total)%total].accented;
+        while(optional.length){
+          const k=Math.floor(random()*optional.length),i=optional[k];
+          optional[k]=optional.at(-1);optional.pop();
+          const adjacent=accent(i-1)||accent(i+1);
+          const triple=(accent(i-2)&&accent(i-1))||(accent(i-1)&&accent(i+1))||(accent(i+1)&&accent(i+2));
+          const offbeat=(i-phase)%subdivision!==0;
+          const chance=offbeat?level:.35+.3*level;
+          if((!rules.snareOnly24||canPlayRequired(base[i].hand,'hat',rules))&&rules.strokeLimit&&!triple&&(rules.strokeLimit===2||!adjacent)&&random()<chance)base[i].accented=true;
+          else blocks[base[i].block]='quiet';
+        }
+        const instruments=Array.from({length:total},(_,i)=>{
+          const e={...base[(i+phase)%total],backbeat:beatBackbeat(i,subdivision)},choices=beatChoices(e,rules,requiredBeatVoice(i,subdivision,rules));
+          if(e.accented&&choices.length===2&&level!==.5)return random()<level?'hat':'snare';
+          return choices[Math.min(choices.length-1,Math.floor(random()*choices.length))];
+        });
+        // Score the actual kick pattern, including accents built into rudiments.
+        let score=0;
+        instruments.forEach((voice,i)=>{
+          if(voice==='hat'&&base[(i+phase)%total].accented)score+=i%subdivision===0?1:3;
+        });
+        return {score,blocks,instruments};
       }
-      const instruments=Array.from({length:total},(_,i)=>{
-        const e={...base[(i+phase)%total],backbeat:beatBackbeat(i,subdivision)},choices=beatChoices(e,rules,requiredBeatVoice(i,subdivision,rules));
-        return choices[Math.min(choices.length-1,Math.floor(random()*choices.length))];
-      });
+      // Pick a percentile of valid grooves. The midpoint keeps the original random draw.
+      const options=Array.from({length:level===.5?1:11},candidate).sort((a,b)=>a.score-b.score);
+      const {blocks,instruments}=options[Math.round(level*(options.length-1))];
       return buildBeatExercise({bars,subdivision,blocks,startingHand:start,phase,rules,instruments});
     }
   }
@@ -160,35 +182,7 @@ function beatPlaybackPlan(exercise,bpm,metronome){
   sounds.sort((a,b)=>a.at-b.at);
   return {sounds,positions,duration:exercise.bars*4*60/bpm,bars:exercise.bars,loop:true,gain:.65};
 }
-// Brackets describe sticking only. Keep the original blocks for accents and playback.
-function beatBrackets(strokes){
-  const hits=strokes.flat(),n=hits.length,groups=Array(n);
-  const at=i=>(i+n)%n;
-  const patterns=new Map(BEAT_PATTERNS.map(p=>[p.id,p]));
-  for(let i=0;i<n;i++){
-    const hit=hits[i];
-    if(hit.pattern==='stroke'||hit.offset)continue;
-    let start=i,pattern=patterns.get(hit.pattern);
-    // Each leading pair extends RLRR to RLRLRR and then RLRLRLRR (or mirrored).
-    while(pattern.id==='single'||pattern.id==='double'){
-      const a=hits[at(start-2)],b=hits[at(start-1)];
-      if(a.pattern!=='stroke'||b.pattern!=='stroke'||a.hand!==hit.hand||b.hand===hit.hand)break;
-      start=at(start-2);
-      pattern=patterns.get(pattern.id==='single'?'double':'triple');
-    }
-    const group={label:pattern.short,start,end:at(start+pattern.hands.length-1)};
-    for(let j=0;j<pattern.hands.length;j++)groups[at(start+j)]=group;
-  }
-  for(let i=0;i<n;){
-    if(groups[i]){i++;continue;}
-    const group={label:patterns.get('stroke').short,start:i};
-    while(i<n&&!groups[i])groups[i++]=group;
-    group.end=i-1;
-  }
-  return groups;
-}
 function beatLayout(exercise,availableWidth,forcedColumns,firstBar=0,lastBar=exercise.bars){
-  const brackets=beatBrackets(exercise.strokes);
   const count=exercise.subdivision*4,minimum=count*22+54;
   const columns=forcedColumns||(availableWidth>=minimum*4&&exercise.bars>=4?4:availableWidth>=minimum*2&&exercise.bars>=2?2:1);
   const width=Math.max((count*18+54)*columns,availableWidth),measureWidth=width/columns,rows=[];
@@ -202,12 +196,12 @@ function beatLayout(exercise,availableWidth,forcedColumns,firstBar=0,lastBar=exe
       const hands=bar.map((e,i)=>`<g data-hand="${i}"><text x="${xs[i]}" y="185" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="${e.accented?750:450}">${e.hand}</text><text x="${xs[i]}" y="203" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="${e.accented?750:450}" opacity="${e.accented?1:.65}">${e.instrument==='snare'?'S':'H'}</text>${e.instrument==='hat'&&e.accented?`<text x="${xs[i]}" y="218" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10">K</text>`:''}</g>`).join('');
       let groups='';
       for(let i=0;i<bar.length;){
-        const group=brackets[b*count+i];
+        const singles=bar[i].pattern==='stroke';
         let j=i+1;
-        while(j<bar.length&&brackets[b*count+j]===group&&b*count+j!==group.start)j++;
-        const continued=b*count+i!==group.start,continues=b*count+j-1!==group.end;
-        const x1=xs[i]-5,x2=xs[j-1]+5;
-        groups+=`<path d="M${x1} 229v3H${x2}v-3" fill="none" stroke="currentColor" opacity=".35"/><text x="${(x1+x2)/2}" y="248" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" opacity=".65">${continued?'…':''}${group.label}${continues?'…':''}</text>`;i=j;
+        while(j<bar.length&&(singles?bar[j].pattern==='stroke':bar[j].block===bar[i].block&&bar[j].offset===bar[j-1].offset+1))j++;
+        const continued=singles?i===0&&exercise.strokes[b-1]?.at(-1).pattern==='stroke':bar[i].offset>0;
+        const p=BEAT_PATTERNS.find(p=>p.id===bar[i].pattern),x1=xs[i]-5,x2=xs[j-1]+5;
+        groups+=`<path d="M${x1} 229v3H${x2}v-3" fill="none" stroke="currentColor" opacity=".35"/><text x="${(x1+x2)/2}" y="248" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" opacity=".65">${continued?'…':''}${p.short}${(singles?j===bar.length&&exercise.strokes[b+1]?.[0].pattern==='stroke':bar[j-1].offset<p.hands.length-1)?'…':''}</text>`;i=j;
       }
       const opening=b===0?repeatBarline(2,true):'<path d="M1 35V85M1 135V175" fill="none" stroke="currentColor"/>';
       const closing=b===exercise.bars-1?repeatBarline(measureWidth-2,false):`<path d="M${measureWidth-4} 35V85M${measureWidth-4} 135V175" fill="none" stroke="currentColor"/>`;
